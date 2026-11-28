@@ -174,6 +174,10 @@ dependencies {
     ksp(libs.autoservice.ksp)
     implementation(libs.autoservice.annotations)
 
+    if (target == ProjectTarget.MODERN_26200) {
+        implementation(files(rootDir.resolve("versions/26.2/Meowdding-Chroma-0.1.0+26.2.jar")))
+    }
+
     target.fabricLoaderVersion.let {
         implementation(it)
         "productionRuntimeMods"(it)
