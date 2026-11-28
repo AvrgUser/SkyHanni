@@ -5,11 +5,20 @@ import at.hannibal2.skyhanni.api.event.HandleEvent
 import at.hannibal2.skyhanni.config.ConfigUpdaterMigrator
 import at.hannibal2.skyhanni.config.features.chroma.ChromaConfig
 import at.hannibal2.skyhanni.skyhannimodule.SkyHanniModule
+import me.owdding.chroma.PrideShader
+import me.owdding.chroma.TextShader
+import me.owdding.chroma.withTextShader
+import net.minecraft.network.chat.MutableComponent
+import net.minecraft.network.chat.Style
+import net.minecraft.network.chat.TextColor
 
 @SkyHanniModule
 object ChromaManager {
 
     val config get(): ChromaConfig = SkyHanniMod.feature.gui.chroma
+    const val CHROMA_PREVIEW_COLOR_CODE = '\uE002'
+
+    val textShader: TextShader = PrideShader.RAINBOW
 
     @JvmStatic
     fun resetChromaSettings() {
@@ -23,7 +32,26 @@ object ChromaManager {
     }
 
     @HandleEvent
-    fun onConfigFix(event: ConfigUpdaterMigrator.ConfigFixEvent) {
+    private fun onConfigFix(event: ConfigUpdaterMigrator.ConfigFixEvent) {
         event.move(31, "chroma", "gui.chroma")
+    }
+
+    @JvmStatic
+    fun setChromaColorStyle(style: Style, @Suppress("unused") text: String, colorCode: Char): Style {
+        if (!SkyHanniMod.feature.gui.chroma.enabled.get()) return style
+        if (colorCode.lowercaseChar() == 'z' || colorCode == CHROMA_PREVIEW_COLOR_CODE) {
+            return style.withTextShader(textShader)
+        }
+        return style
+    }
+
+    fun MutableComponent.withChroma(): MutableComponent {
+        this.style.withTextShader(textShader)
+        return this
+    }
+
+    fun MutableComponent.appendWithChroma(text: String): MutableComponent {
+        this.append(text).withChroma()
+        return this
     }
 }

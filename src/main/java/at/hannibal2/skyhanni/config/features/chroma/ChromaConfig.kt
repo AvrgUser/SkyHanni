@@ -6,14 +6,15 @@ import com.google.gson.annotations.Expose
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorBoolean
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorButton
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorDropdown
+import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorInfoText
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorSlider
 import io.github.notenoughupdates.moulconfig.annotations.ConfigOption
 import io.github.notenoughupdates.moulconfig.observer.Property
 
 class ChromaConfig {
-    //@ConfigOption(name = "Chroma Preview", desc = "§" + ChromaFontManager.CHROMA_PREVIEW_COLOR_CODE + "Please star SkyHanni on GitHub!")
-    //@ConfigEditorInfoText(infoTitle = "Only in SkyBlock")
-    //val chromaPreview: Boolean = false
+    @ConfigOption(name = "Chroma Preview", desc = "§" + ChromaManager.CHROMA_PREVIEW_COLOR_CODE + "Please star SkyHanni on GitHub!")
+    @ConfigEditorInfoText(infoTitle = "Only in SkyBlock")
+    val chromaPreview: Boolean = false
 
     @Expose
     @ConfigOption(name = "Enabled", desc = "Toggle SkyHanni's chroma.")
