@@ -13,9 +13,9 @@ import io.github.notenoughupdates.moulconfig.annotations.ConfigOption
 import io.github.notenoughupdates.moulconfig.observer.Property
 
 class ChromaConfig {
-    @ConfigOption(name = "Chroma Preview", desc = "§" + ChromaFontManager.CHROMA_PREVIEW_COLOR_CODE + "Please star SkyHanni on GitHub!")
-    @ConfigEditorInfoText(infoTitle = "Only in SkyBlock")
-    val chromaPreview: Boolean = false
+    //@ConfigOption(name = "Chroma Preview", desc = "§" + ChromaFontManager.CHROMA_PREVIEW_COLOR_CODE + "Please star SkyHanni on GitHub!")
+    //@ConfigEditorInfoText(infoTitle = "Only in SkyBlock")
+    //val chromaPreview: Boolean = false
 
     @Expose
     @ConfigOption(name = "Enabled", desc = "Toggle SkyHanni's chroma.")
@@ -56,14 +56,6 @@ class ChromaConfig {
     @ConfigOption(name = "Reset to Default", desc = "Reset all chroma settings to the default.")
     @ConfigEditorButton(buttonText = "Reset")
     val resetSettings: Runnable = Runnable { ChromaManager.resetChromaSettings() }
-
-    @Expose
-    @ConfigOption(
-        name = "Everything Chroma",
-        desc = "Render §4§l§oALL §r§7text in chroma.",
-    )
-    @ConfigEditorBoolean
-    var allChroma: Boolean = false
 
     @Expose
     @ConfigOption(

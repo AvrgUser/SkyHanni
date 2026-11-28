@@ -17,7 +17,6 @@ object ChromaManager {
             chromaSize = 30f
             chromaSpeed = 6f
             chromaSaturation = 0.75f
-            allChroma = false
             ignoreChat = false
             chromaDirection = ChromaConfig.Direction.FORWARD_RIGHT
         }
