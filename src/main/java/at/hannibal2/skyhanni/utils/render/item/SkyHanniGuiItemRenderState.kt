@@ -129,8 +129,8 @@ data class SkyHanniGuiItemRenderState(
         //~ if < 26.3 'submitNodeStorage' -> 'featureRenderDispatcher.submitNodeStorage'
         trackingState.submit(ps, submitNodeStorage, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0)
         //? if < 26.3 {
-        featureRenderDispatcher.renderAllFeatures(submitNodeStorage)
-        //?} else {
+        /*featureRenderDispatcher.renderAllFeatures(submitNodeStorage)
+        *///?} else {
         featureRenderDispatcher.prepareFrame(submitNodeStorage).use { frame ->
             RenderSystem.getDevice()
                 .createCommandEncoder()
