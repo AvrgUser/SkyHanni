@@ -20,7 +20,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.util.LightCoordsUtil.FULL_BRIGHT
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix3x2f
-import net.minecraft.client.renderer.SubmitNodeStorage
 
 //? if >= 26.3 {
 import org.joml.Vector4fc
@@ -123,9 +122,9 @@ data class SkyHanniGuiItemRenderState(
         if (rotated) setAnimated()
 
         //? if < 26.3 {
-        RenderSystem.outputColorTextureOverride = colorTextureView
+        /*RenderSystem.outputColorTextureOverride = colorTextureView
         RenderSystem.outputDepthTextureOverride = depthTextureView
-        //?}
+        *///?}
 
         //~ if < 26.3 'submitNodeStorage' -> 'featureRenderDispatcher.submitNodeStorage'
         trackingState.submit(ps, submitNodeStorage, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0)
@@ -150,8 +149,8 @@ data class SkyHanniGuiItemRenderState(
         //?}
 
         //? if < 26.3 {
-        RenderSystem.outputColorTextureOverride = null
+        /*RenderSystem.outputColorTextureOverride = null
         RenderSystem.outputDepthTextureOverride = null
-        //?}
+        *///?}
     }
 }

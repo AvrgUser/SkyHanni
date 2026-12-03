@@ -1,7 +1,7 @@
 package at.hannibal2.skyhanni.utils.render.item
 
 import at.hannibal2.skyhanni.utils.compat.RenderCompat
-import com.mojang.blaze3d.GpuFormat
+import com.mojang.renderpearl.api.GpuFormat
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.textures.GpuTexture
 import com.mojang.renderpearl.api.textures.GpuTextureView
