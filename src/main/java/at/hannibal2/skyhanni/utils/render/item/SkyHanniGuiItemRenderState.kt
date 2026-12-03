@@ -12,6 +12,7 @@ import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.renderpearl.api.textures.GpuTextureView
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.navigation.ScreenRectangle
+import net.minecraft.client.renderer.SubmitNodeStorage
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher
 import net.minecraft.client.renderer.state.gui.GuiItemRenderState
 import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState
@@ -19,6 +20,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.util.LightCoordsUtil.FULL_BRIGHT
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix3x2f
+import net.minecraft.client.renderer.SubmitNodeStorage
 
 //? if >= 26.3 {
 import org.joml.Vector4fc
@@ -26,12 +28,6 @@ import java.util.Optional
 import java.util.OptionalDouble
 import java.util.function.Supplier
 //?}
-
-//? if >= 26.2 {
-import net.minecraft.client.renderer.SubmitNodeStorage
-//?} else {
-/*import net.minecraft.client.renderer.MultiBufferSource
-*///?}
 
 data class SkyHanniGuiItemRenderState(
     val itemStack: SafeItemStack,
@@ -104,7 +100,6 @@ data class SkyHanniGuiItemRenderState(
     private fun setAnimated() = trackingState.setAnimated()
 
     internal fun renderItemToTexture(
-        //~ if < 26.2 'submitNodeStorage: SubmitNodeStorage' -> 'bufferSource: MultiBufferSource.BufferSource'
         submitNodeStorage: SubmitNodeStorage,
         featureRenderDispatcher: FeatureRenderDispatcher,
         colorTextureView: GpuTextureView,
@@ -122,20 +117,21 @@ data class SkyHanniGuiItemRenderState(
         val rotated = ps.mulPose(rotationVector)
         ps.translate(0.0f, 0.03f, 0.125f)
 
-        //~ if < 26.2 'lighting()' -> 'lighting'
         Minecraft.getInstance().gameRenderer.lighting().setupFor(
             if (trackingState.usesBlockLight()) Lighting.Entry.ITEMS_3D else Lighting.Entry.ITEMS_FLAT,
         )
         if (rotated) setAnimated()
 
         //? if < 26.3 {
-        /*RenderSystem.outputColorTextureOverride = colorTextureView
+        RenderSystem.outputColorTextureOverride = colorTextureView
         RenderSystem.outputDepthTextureOverride = depthTextureView
-        *///?}
+        //?}
 
-        //~ if < 26.2 'submitNodeStorage' -> 'featureRenderDispatcher.submitNodeStorage'
+        //~ if < 26.3 'submitNodeStorage' -> 'featureRenderDispatcher.submitNodeStorage'
         trackingState.submit(ps, submitNodeStorage, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0)
-        //? if >= 26.3 {
+        //? if < 26.3 {
+        featureRenderDispatcher.renderAllFeatures(submitNodeStorage)
+        //?} else {
         featureRenderDispatcher.prepareFrame(submitNodeStorage).use { frame ->
             RenderSystem.getDevice()
                 .createCommandEncoder()
@@ -151,16 +147,11 @@ data class SkyHanniGuiItemRenderState(
                     FeatureRenderDispatcher.renderAllFeatures(renderPass, frame)
                 }
         }
-        //?} elif >= 26.2 {
-        /*featureRenderDispatcher.renderAllFeatures(submitNodeStorage)
-        *///?} else {
-        /*featureRenderDispatcher.renderAllFeatures()
-        bufferSource.endBatch()
-        *///?}
+        //?}
 
         //? if < 26.3 {
-        /*RenderSystem.outputColorTextureOverride = null
+        RenderSystem.outputColorTextureOverride = null
         RenderSystem.outputDepthTextureOverride = null
-        *///?}
+        //?}
     }
 }

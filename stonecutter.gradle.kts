@@ -116,6 +116,7 @@ allprojects {
     }
 }
 
+
 stonecutter active "26.3"
 
 stonecutter parameters {
@@ -133,7 +134,8 @@ stonecutter parameters {
             val renderpearlApis = setOf(
                 "GpuFormat",
                 "buffers.GpuBuffer",
-                "buffers.GpuBufferSlice",
+                "<<<<<<< HEAD
+                //~ if < 26.2 'submitNodeStorage' -> 'bufferSource'buffers.GpuBufferSlice",
                 "pipeline.BindGroupLayout",
                 "pipeline.BlendFunction",
                 "pipeline.ColorTargetState",
@@ -160,37 +162,6 @@ stonecutter parameters {
             renderpearlRenamedApis.forEach { (old, new) ->
                 replace("com.mojang.renderpearl.api.$old", "com.mojang.blaze3d.$new")
                 replace("com/mojang/renderpearl/api/${old.descriptor}", "com/mojang/blaze3d/${new.descriptor}")
-            }
-        }
-
-        string(current.parsed < "26.2") {
-            replace("net.minecraft.world.entity.monster.cubemob.MagmaCube", "net.minecraft.world.entity.monster.MagmaCube")
-            replace("net.minecraft.world.entity.monster.cubemob.Slime", "net.minecraft.world.entity.monster.Slime")
-
-            val dyeColors = mapOf(
-                "black" to "BLACK",
-                "blue" to "BLUE",
-                "brown" to "BROWN",
-                "cyan" to "CYAN",
-                "gray" to "GRAY",
-                "green" to "GREEN",
-                "lightBlue" to "LIGHT_BLUE",
-                "lightGray" to "LIGHT_GRAY",
-                "lime" to "LIME",
-                "magenta" to "MAGENTA",
-                "orange" to "ORANGE",
-                "pink" to "PINK",
-                "purple" to "PURPLE",
-                "red" to "RED",
-                "white" to "WHITE",
-                "yellow" to "YELLOW",
-            )
-            dyeColors.forEach { (lower, upper) ->
-                replace("DYE.$lower()", "${upper}_DYE")
-                replace("WOOL.$lower()", "${upper}_WOOL")
-                replace("STAINED_GLASS.$lower()", "${upper}_STAINED_GLASS")
-                replace("STAINED_GLASS_PANE.$lower()", "${upper}_STAINED_GLASS_PANE")
-                replace("DYED_TERRACOTTA.$lower()", "${upper}_TERRACOTTA")
             }
         }
     }

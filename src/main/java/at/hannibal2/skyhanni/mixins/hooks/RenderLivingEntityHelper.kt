@@ -22,80 +22,71 @@ import net.minecraft.util.ARGB
 object RenderLivingEntityHelper {
     private data class EntityGlowData(val rgb: Int, val condition: () -> Boolean)
 
-    // Must be only accessed from the render thread, will throw otherwise.
-    private val entityGlowMap = mutableMapOf<Int, EntityGlowData>()
+        // Must be only accessed from the render thread, will throw otherwise.
+        private val entityGlowMap = mutableMapOf<Int, EntityGlowData>()
         get() {
             RenderSystem.assertOnRenderThread()
             return field
         }
 
-    private var currentGlowEvent: RenderEntityOutlineEvent? = null
+        private var currentGlowEvent: RenderEntityOutlineEvent? = null
 
-    //? if render_chest {
-    init {
-        CustomGlowCallback.EVENT.register { entity, _ ->
-            // Minecraft already renders all glow as opaque, and non-opaque values are reserved by Render Chest.
-            getEntityGlowColor(entity)?.let(ARGB::opaque) ?: GlowConstants.NO_GLOW
+        //? if render_chest {
+        init {
+            CustomGlowCallback.EVENT.register { entity, _ ->
+                // Minecraft already renders all glow as opaque, and non-opaque values are reserved by Render Chest.
+                getEntityGlowColor(entity)?.let(ARGB::opaque) ?: GlowConstants.NO_GLOW
+            }
         }
-    }
-    //?} elif < 26.2 {
-    /*@JvmStatic
-    var isUsingCustomGlow = false
-        private set
-    *///?}
+        //?}
 
-    @JvmStatic
-    fun postNoXrayOutlineEvent() {
-        //? if < 26.2 {
-        /*isUsingCustomGlow = entityGlowMap.values.any { it.condition() } ||
-            currentGlowEvent?.entitiesToOutline.orEmpty().isNotEmpty()
-        *///?}
-        val event = RenderEntityOutlineEvent()
-        currentGlowEvent = event
-        event.post()
-    }
-
-    @JvmStatic
-    fun getEntityGlowColor(entity: Entity): Int? {
-        if (GlobalRender.renderDisabled) return null
-        if (entity is LivingEntity) {
-            if (entity.isInvisible && !entity.hasVisibleEquipment()) return null
-            getLivingEntityGlowColor(entity)?.let { return it }
+        @JvmStatic
+        fun postNoXrayOutlineEvent() {
+            val event = RenderEntityOutlineEvent()
+            currentGlowEvent = event
+            event.post()
         }
-        return getEntityGlowEventColor(entity)
-    }
 
-    private fun getEntityGlowEventColor(entity: Entity): Int? =
-        currentGlowEvent?.entitiesToOutline?.get(entity)
-
-    private fun getLivingEntityGlowColor(entity: LivingEntity): Int? {
-        val entityGlowData = entityGlowMap[entity.id] ?: return null
-        if (!entityGlowData.condition()) return null
-        return entityGlowData.rgb
-    }
-
-    @HandleEvent
-    private fun onWorldChange() {
-        entityGlowMap.clear()
-    }
-
-    @HandleEvent
-    private fun onEntityLeaveWorld(event: EntityLeaveWorldEvent<LivingEntity>) {
-        entityGlowMap.remove(event.entity.id)
-    }
-
-    fun <T : LivingEntity> removeEntityColor(entity: T) {
-        val entityId = entity.id
-        DelayedRun.runOrNextTick {
-            entityGlowMap.remove(entityId)
+        fun getEntityGlowColor(entity: Entity): Int? {
+            if (GlobalRender.renderDisabled) return null
+                if (entity is LivingEntity) {
+                    if (entity.isInvisible && !entity.hasVisibleEquipment()) return null
+                        getLivingEntityGlowColor(entity)?.let { return it }
+                }
+                return getEntityGlowEventColor(entity)
         }
-    }
 
-    fun <T : LivingEntity> setEntityColor(entity: T, color: Color, condition: () -> Boolean) {
-        val rgb = color.rgb.takeUnless { it == 0 } ?: return
-        val entityId = entity.id
-        DelayedRun.runOrNextTick {
-            entityGlowMap[entityId] = EntityGlowData(rgb, condition)
+        private fun getEntityGlowEventColor(entity: Entity): Int? =
+            currentGlowEvent?.entitiesToOutline?.get(entity)
+
+        private fun getLivingEntityGlowColor(entity: LivingEntity): Int? {
+            val entityGlowData = entityGlowMap[entity.id] ?: return null
+            if (!entityGlowData.condition()) return null
+                return entityGlowData.rgb
         }
-    }
+
+        @HandleEvent
+        private fun onWorldChange() {
+            entityGlowMap.clear()
+        }
+
+        @HandleEvent
+        private fun onEntityLeaveWorld(event: EntityLeaveWorldEvent<LivingEntity>) {
+            entityGlowMap.remove(event.entity.id)
+        }
+
+        fun <T : LivingEntity> removeEntityColor(entity: T) {
+            val entityId = entity.id
+            DelayedRun.runOrNextTick {
+                entityGlowMap.remove(entityId)
+            }
+        }
+
+        fun <T : LivingEntity> setEntityColor(entity: T, color: Color, condition: () -> Boolean) {
+            val rgb = color.rgb.takeUnless { it == 0 } ?: return
+            val entityId = entity.id
+            DelayedRun.runOrNextTick {
+                entityGlowMap[entityId] = EntityGlowData(rgb, condition)
+            }
+        }
 }

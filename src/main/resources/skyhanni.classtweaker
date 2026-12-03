@@ -94,24 +94,3 @@ accessible field net/minecraft/world/level/block/entity/SignText$Mutable message
 #accessible field net/minecraft/world/level/block/entity/SignText messages [Lnet/minecraft/network/chat/Component;
 #accessible method net/minecraft/client/gui/GuiGraphicsExtractor fill (Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;IIIII)V
 #?}
-
-#? if >= 26.2 {
-accessible method com/mojang/blaze3d/vertex/BufferBuilder beginElement (I)J
-accessible field com/mojang/blaze3d/vertex/BufferBuilder vertexPointer J
-accessible field net/minecraft/client/renderer/state/gui/GuiTextRenderState backgroundColor I
-accessible field net/minecraft/client/renderer/state/gui/GuiTextRenderState color I
-accessible field net/minecraft/client/renderer/state/gui/GuiTextRenderState dropShadow Z
-accessible field net/minecraft/client/renderer/state/gui/GuiTextRenderState font Lnet/minecraft/client/gui/Font;
-accessible field net/minecraft/client/renderer/state/gui/GuiTextRenderState text Lnet/minecraft/util/FormattedCharSequence;
-accessible field net/minecraft/client/renderer/state/gui/GuiTextRenderState x I
-accessible field net/minecraft/client/renderer/state/gui/GuiTextRenderState y I
-#?} else {
-#accessible field net/minecraft/client/renderer/RenderPipelines FOG_SNIPPET Lcom/mojang/renderpearl/api/pipeline/RenderPipeline$Snippet;
-#accessible field net/minecraft/client/renderer/RenderPipelines MATRICES_PROJECTION_SNIPPET Lcom/mojang/renderpearl/api/pipeline/RenderPipeline$Snippet;
-#accessible field net/minecraft/client/renderer/rendertype/RenderSetup outputTarget Lnet/minecraft/client/renderer/rendertype/OutputTarget;
-#accessible field net/minecraft/client/renderer/rendertype/RenderSetup pipeline Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;
-#accessible method com/mojang/blaze3d/vertex/BufferBuilder beginElement (Lcom/mojang/renderpearl/api/vertex/VertexFormatElement;)J
-#inject-interface net/minecraft/client/renderer/SubmitNodeStorage$ItemSubmit at/hannibal2/skyhanni/mixins/hooks/GlowingStateStore
-#inject-interface net/minecraft/client/renderer/SubmitNodeStorage$ModelPartSubmit at/hannibal2/skyhanni/mixins/hooks/GlowingStateStore
-#inject-interface net/minecraft/client/renderer/SubmitNodeStorage$ModelSubmit at/hannibal2/skyhanni/mixins/hooks/GlowingStateStore
-#?}

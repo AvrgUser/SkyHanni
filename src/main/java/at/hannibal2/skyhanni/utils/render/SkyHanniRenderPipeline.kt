@@ -13,19 +13,13 @@ import com.mojang.renderpearl.api.pipeline.UniformType
 import com.mojang.renderpearl.api.vertex.VertexFormat
 import net.minecraft.client.renderer.RenderPipelines
 import java.util.Optional
+import com.mojang.renderpearl.api.pipeline.BindGroupLayout
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
+import net.minecraft.client.renderer.BindGroupLayouts
 
 //? if >= 26.3 {
 import net.minecraft.client.renderer.oit.OitPipelineSet
 //?}
-
-//? if >= 26.2 {
-import com.mojang.renderpearl.api.pipeline.BindGroupLayout
-import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
-import net.minecraft.client.renderer.BindGroupLayouts
-//?}
-
-//? if < 26.2
-//private typealias PrimitiveTopology = VertexFormat.Mode
 
 enum class SkyHanniRenderPipeline(
     snippet: RenderPipeline.Snippet,
@@ -189,16 +183,12 @@ enum class SkyHanniRenderPipeline(
     ): RenderPipeline.Builder = apply {
         //? if < 26.3
         //withShaderDefine("NO_LAYOUT")
-        //? if >= 26.2 {
         withVertexBinding(0, vFormat)
         withPrimitiveTopology(vDrawMode)
-        //?} else
-        //withVertexFormat(vFormat, vDrawMode)
 
         vertexShaderPath?.let { withVertexShader(SkyHanniMod.id(it)) }
         fragmentShaderPath?.let { withFragmentShader(SkyHanniMod.id(it)) }
 
-        //? if >= 26.2 {
         if (sampler != null || uniforms.isNotEmpty()) {
             withBindGroupLayout(
                 BindGroupLayout.builder().apply {
@@ -208,10 +198,6 @@ enum class SkyHanniRenderPipeline(
                 }.build(),
             )
         }
-        //?} else {
-        /*sampler?.let(this::withSampler)
-        uniforms.forEach(this::withUniform)
-        *///?}
 
         if (!depthWrite) {
             withDepthStencilState(Optional.empty())
@@ -262,7 +248,6 @@ enum class SkyHanniRenderPipeline(
 }
 
 private object SkyHanniRenderPipelineUtils {
-    //? if >= 26.2 {
     val MATRICES_PROJECTION_SNIPPET = RenderPipeline.builder()
         //? if >= 26.3 {
         .withBindGroupLayout(BindGroupLayouts.PROJECTION)
@@ -270,8 +255,6 @@ private object SkyHanniRenderPipelineUtils {
         //?} else
         //.withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
         .buildSnippet()
-    //?} else
-    //val MATRICES_PROJECTION_SNIPPET = RenderPipelines.MATRICES_PROJECTION_SNIPPET
 
     val commonChromaUniforms = mapOf("SkyHanniChromaUniforms" to UniformType.UNIFORM_BUFFER)
     val PosColorNormal: VertexFormat = DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH
