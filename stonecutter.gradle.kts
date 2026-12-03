@@ -123,7 +123,7 @@ stonecutter parameters {
     constants {
         this["iris_compat"] = eval(current.version, "< 26.3")
         this["rei_compat"] = eval(current.version, "<= 26.3")
-        this["render_chest"] = eval(current.version, ">= 26.2")
+        this["render_chest"] = eval(current.version, "<= 26.3")
     }
 
     replacements {
@@ -134,8 +134,6 @@ stonecutter parameters {
             val renderpearlApis = setOf(
                 "GpuFormat",
                 "buffers.GpuBuffer",
-                "<<<<<<< HEAD
-                //~ if < 26.2 'submitNodeStorage' -> 'bufferSource'buffers.GpuBufferSlice",
                 "pipeline.BindGroupLayout",
                 "pipeline.BlendFunction",
                 "pipeline.ColorTargetState",
@@ -145,7 +143,7 @@ stonecutter parameters {
                 "textures.GpuTexture",
                 "textures.GpuTextureView",
                 "vertex.VertexFormat",
-                )
+            )
             renderpearlApis.forEach { name ->
                 replace("com.mojang.renderpearl.api.$name", "com.mojang.blaze3d.$name")
                 replace("com/mojang/renderpearl/api/${name.descriptor}", "com/mojang/blaze3d/${name.descriptor}")
