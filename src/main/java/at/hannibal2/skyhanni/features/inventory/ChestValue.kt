@@ -75,6 +75,7 @@ object ChestValue {
     /**
      * REGEX-TEST: Ender Chest (1/4)
      * REGEX-TEST: Small Backpack (Slot #1)
+     * REGEX-TEST: Small Backpack (✦ Slot #9)
      * REGEX-TEST: Rift Storage (1/2)
      */
     // TODO: StorageApi
