@@ -62,6 +62,12 @@ data class CustomTodo(
         return isEnabled && timer >= 0 && ((trigger.isNotBlank() && !cronEnabled) || (cronEnabled && cronExpression.isNotBlank()))
     }
 
+    fun ensureReadyForCurrentProfile() {
+        if (readyAtOnCurrentProfile != null) return
+        triggersLeftOnCurrentProfile = totalTriggers
+        readyAtOnCurrentProfile = SimpleTimeMark.now()
+    }
+
     fun setDoneNow() {
         if (!SkyBlockUtils.inSkyBlock) return
         val triggersLeft = this.triggersLeftOnCurrentProfile ?: 1

@@ -63,7 +63,7 @@ class CustomTodoEditor(
     var matchMode = from.triggerMatcher
 
     fun into(): CustomTodo {
-        if (from.readyAtOnCurrentProfile == null) markAsReady()
+        from.ensureReadyForCurrentProfile()
         if (from.totalTriggers != totalTriggers.toIntOrNull()) from.triggersLeft = mutableMapOf()
         return CustomTodo(
             label,

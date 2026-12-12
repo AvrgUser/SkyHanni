@@ -38,9 +38,8 @@ class CustomTodos(
         }
 
         fun save() {
-            val todosList = ObservableList<CustomTodoEditor>(mutableListOf())
-            SkyHanniMod.customTodos.customTodos.forEach { todosList.add(CustomTodoEditor(it, todosList)) }
-            CustomTodos(todosList).save()
+            SkyHanniMod.customTodos.customTodos.forEach(CustomTodo::ensureReadyForCurrentProfile)
+            SkyHanniMod.configManager.saveConfig(ConfigFileType.CUSTOM_TODOS, "Save file")
         }
 
     }
