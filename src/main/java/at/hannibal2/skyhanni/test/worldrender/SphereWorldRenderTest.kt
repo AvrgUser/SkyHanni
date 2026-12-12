@@ -8,6 +8,6 @@ import java.awt.Color
 @SkyHanniModule(devOnly = true)
 object SphereWorldRenderTest : WorldRenderTest("sphere") {
     override fun render(event: SkyHanniRenderWorldEvent, position: WorldRenderTestPosition) {
-        event.drawSphereInWorld(Color(50, 220, 100, 150), position.origin.add(0.5, 0.5, 0.5), 1.0f)
+        event.drawSphereInWorld(Color.LIGHT_GRAY, position.origin.add(0.5, 0.5, 0.5), 1.0f)
     }
 }
