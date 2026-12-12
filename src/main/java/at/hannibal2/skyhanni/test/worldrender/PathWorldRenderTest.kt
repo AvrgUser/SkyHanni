@@ -37,13 +37,15 @@ object PathWithWaypointsWorldRenderTest : WorldRenderTest("path_with_waypoints")
     }
 
     override fun render(event: SkyHanniRenderWorldEvent, position: WorldRenderTestPosition) {
-        val positionedPath = Graph(path.map { node ->
-            GraphNode(
-                node.id,
-                position.origin + node.position,
-                node.name,
-            )
-        })
+        val positionedPath = Graph(
+            path.map { node ->
+                GraphNode(
+                    node.id,
+                    position.origin + node.position,
+                    node.name,
+                )
+            },
+        )
         event.draw3DPathWithWaypoint(
             path = positionedPath,
             colorLine = Color.YELLOW,
