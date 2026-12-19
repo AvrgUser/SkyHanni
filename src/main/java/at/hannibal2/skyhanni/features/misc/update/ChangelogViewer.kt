@@ -2,7 +2,6 @@ package at.hannibal2.skyhanni.features.misc.update
 
 import at.hannibal2.skyhanni.SkyHanniMod
 import at.hannibal2.skyhanni.SkyHanniMod.launch
-import at.hannibal2.skyhanni.api.DevConfigAccess
 import at.hannibal2.skyhanni.api.event.HandleEvent
 import at.hannibal2.skyhanni.config.commands.CommandCategory
 import at.hannibal2.skyhanni.config.commands.CommandRegistrationEvent
@@ -76,7 +75,7 @@ object ChangelogViewer {
     }
 
     private suspend fun getChangelog() {
-        when (val updateSource: SkyHanniUpdateSource = DevConfigAccess.simulation.updateSource.get()) {
+        when (val updateSource: SkyHanniUpdateSource = SkyHanniMod.feature.dev.debug.updateSource.get()) {
             SkyHanniUpdateSource.MODRINTH -> {
                 val source = updateSource.source as ModrinthUpdateSource
                 source.getReleases(includeChangelog = true).await()

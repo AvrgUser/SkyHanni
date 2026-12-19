@@ -1,5 +1,6 @@
 package at.hannibal2.skyhanni.api
 
+import at.hannibal2.skyhanni.SkyHanniMod
 import at.hannibal2.skyhanni.config.storage.ProfileSpecificStorage
 import at.hannibal2.skyhanni.data.ProfileStorageData
 import at.hannibal2.skyhanni.data.hotx.HotmData
@@ -77,10 +78,10 @@ object HotmApi {
             current = value
             if (!postEvent) return
             if (diff > 0) {
-                if (shouldSendDebug) ChatUtils.debug(HOTM, "Gained §a${diff.addSeparators()} $color$displayName Powder")
+                if (shouldSendDebug) ChatUtils.debug("Gained §a${diff.addSeparators()} $color$displayName Powder")
                 PowderEvent.Gain(this, diff).post()
             } else {
-                if (shouldSendDebug) ChatUtils.debug(HOTM, "Spent §a${diff.addSeparators()} $color$displayName Powder")
+                if (shouldSendDebug) ChatUtils.debug("Spent §a${diff.addSeparators()} $color$displayName Powder")
                 PowderEvent.Spent(this, diff).post()
             }
         }
@@ -97,7 +98,7 @@ object HotmApi {
         }
 
         companion object {
-            private val shouldSendDebug: Boolean get() = DevConfigAccess.debug.powderMessages
+            private val shouldSendDebug: Boolean get() = SkyHanniMod.feature.dev.debug.powderMessages
         }
     }
 

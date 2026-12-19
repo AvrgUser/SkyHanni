@@ -1,6 +1,5 @@
 package at.hannibal2.skyhanni.test
 
-import at.hannibal2.skyhanni.api.DevConfigAccess
 import at.hannibal2.skyhanni.api.event.HandleEvent
 import at.hannibal2.skyhanni.config.commands.CommandCategory
 import at.hannibal2.skyhanni.config.commands.CommandRegistrationEvent
@@ -135,5 +134,5 @@ object WorldEdit {
         }
     }
 
-    fun isEnabled() = DevConfigAccess.tools.worldEdit
+    fun isEnabled() = DevApi.config.worldEdit
 }

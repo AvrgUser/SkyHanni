@@ -34,7 +34,7 @@ class ColeweightWaypointFormat : WaypointFormat {
         return try {
             ConfigManager.gson.fromJson<Waypoints<ColeweightWaypoint>>(string, type).transform { it.load() }
         } catch (e: Exception) {
-            ChatUtils.debug(WAYPOINTS, e.stackTraceToString())
+            ChatUtils.debug(e.stackTraceToString())
             null
         }
     }

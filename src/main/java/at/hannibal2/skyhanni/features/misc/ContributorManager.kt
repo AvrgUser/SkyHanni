@@ -2,7 +2,6 @@ package at.hannibal2.skyhanni.features.misc
 
 import at.hannibal2.skyhanni.SkyHanniMod
 import at.hannibal2.skyhanni.SkyHanniMod.launch
-import at.hannibal2.skyhanni.api.DevConfigAccess
 import at.hannibal2.skyhanni.api.event.HandleEvent
 import at.hannibal2.skyhanni.config.ConfigFileType
 import at.hannibal2.skyhanni.config.commands.CommandCategory
@@ -39,7 +38,7 @@ import java.util.UUID
 
 @SkyHanniModule
 object ContributorManager {
-    internal val config get() = DevConfigAccess.tools.contributor
+    private val config get() = SkyHanniMod.feature.dev
 
     var contributors = emptyMap<UUID, ContributorJsonEntry>()
         private set(value) {
@@ -367,7 +366,7 @@ object ContributorManager {
         return result
     }
 
-    fun isSelfDeveloper(): Boolean = PlatformUtils.isDevEnvironment || DevConfigAccess.debug.enabled || isSelfContributor()
+    fun isSelfDeveloper(): Boolean = PlatformUtils.isDevEnvironment || SkyHanniMod.feature.dev.debug.enabled || isSelfContributor()
 
     private fun saveConfig(reason: String) {
         SkyHanniMod.configManager.saveConfig(

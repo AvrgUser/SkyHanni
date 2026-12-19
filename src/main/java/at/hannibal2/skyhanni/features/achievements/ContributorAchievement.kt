@@ -1,5 +1,6 @@
 package at.hannibal2.skyhanni.features.achievements
 
+import at.hannibal2.skyhanni.SkyHanniMod
 import at.hannibal2.skyhanni.api.event.HandleEvent
 import at.hannibal2.skyhanni.data.FriendApi
 import at.hannibal2.skyhanni.data.achievements.Achievement
@@ -21,7 +22,7 @@ import net.minecraft.network.chat.Component
 
 @SkyHanniModule
 object ContributorAchievement {
-    private val config get() = ContributorManager.config
+    private val config get() = SkyHanniMod.feature.dev
 
     private const val CONTRIBUTOR_ACHIEVEMENT = "Contrib Achievement"
     private const val CONTRIBUTOR_FRIEND_ACHIEVEMENT = "Contrib Friend"

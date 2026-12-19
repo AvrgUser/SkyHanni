@@ -309,10 +309,7 @@ object HarvestFeastManager {
                 ).withColor(0xFFFF5555.toInt())
             }
         } else {
-            ChatUtils.debug(
-                HARVEST_FEAST,
-                "Loaded Harvest Feast Data for year ${currentFeastData?.year}, month ${currentFeastData?.month}.",
-            )
+            ChatUtils.debug("Loaded Harvest Feast Data for year ${currentFeastData?.year}, month ${currentFeastData?.month}.")
             fetchedFromElite = true
         }
     }

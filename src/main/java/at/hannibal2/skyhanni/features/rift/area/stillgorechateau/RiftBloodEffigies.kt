@@ -118,7 +118,7 @@ object RiftBloodEffigies {
         if (!isEnabled()) return
 
         val line = event.rawScoreboard.firstOrNull { it.startsWith("Effigies:") } ?: return
-        ChatUtils.debug(RIFT, "Effigies line: $line")
+        ChatUtils.debug("Effigies line: $line")
         val hearts = heartsPattern.matchMatcher(line) {
             group("hearts")
         } ?: return

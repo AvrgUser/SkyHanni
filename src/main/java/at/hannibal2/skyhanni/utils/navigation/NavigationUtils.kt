@@ -55,7 +55,7 @@ object NavigationUtils {
             neighborhoodSize,
         )
 
-        ChatUtils.debug(NAVIGATION, "Total distance of route: ${calculateRouteDistance(route, distanceMap).toInt()}")
+        ChatUtils.debug("Total distance of route: ${calculateRouteDistance(route, distanceMap).toInt()}")
 
         return route
     }
@@ -151,7 +151,6 @@ object NavigationUtils {
 
             if (!distance.isFinite()) {
                 ChatUtils.debug(
-                    NAVIGATION,
                     "Missing route between ${route[i].position} and ${route[i + 1].position}",
                 )
             }

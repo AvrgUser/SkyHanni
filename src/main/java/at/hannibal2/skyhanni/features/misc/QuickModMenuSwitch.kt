@@ -2,7 +2,6 @@ package at.hannibal2.skyhanni.features.misc
 
 import at.hannibal2.skyhanni.SkyHanniMod
 import at.hannibal2.skyhanni.SkyHanniMod.launch
-import at.hannibal2.skyhanni.api.DevConfigAccess
 import at.hannibal2.skyhanni.api.event.HandleEvent
 import at.hannibal2.skyhanni.config.ConfigUpdaterMigrator
 import at.hannibal2.skyhanni.config.enums.OutsideSBFeature
@@ -64,8 +63,8 @@ object QuickModMenuSwitch {
         if (latestGuiPath != openGui) {
             latestGuiPath = openGui
 
-            if (DevConfigAccess.debug.modMenuLog) {
-                ChatUtils.debug(MISC, "Open GUI: $latestGuiPath")
+            if (SkyHanniMod.feature.dev.debug.modMenuLog) {
+                ChatUtils.debug("Open GUI: $latestGuiPath")
             }
         }
         val mods = mods ?: return
@@ -154,6 +153,6 @@ object QuickModMenuSwitch {
 
     @HandleEvent
     fun onConfigFix(event: ConfigUpdaterMigrator.ConfigFixEvent) {
-        event.move(3, "dev.modMenuLog", "dev.tools.debug.modMenuLog")
+        event.move(3, "dev.modMenuLog", "dev.debug.modMenuLog")
     }
 }

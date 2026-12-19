@@ -109,7 +109,6 @@ interface Resettable {
         current is MutableMap<*, *> -> current.clear()
         current is MutableIterator<*> -> current.removeIf { true }
         else -> ChatUtils.debug(
-            RESETTABLE,
             message = "Resettable $classSimpleName tried to reset property '${this.name}' " +
                 "but it is of type ${current?.javaClass?.simpleName}, which is not handled.",
             replaceSameMessage = true,

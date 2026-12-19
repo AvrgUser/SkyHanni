@@ -324,10 +324,7 @@ object SkyBlockItemModifierUtils {
 
                 val quality = GemstoneQuality.getByNameOrNull(value)
                 if (quality == null) {
-                    ChatUtils.debug(
-                        ITEMS,
-                        "Gemstone quality is null for item name().formattedTextCompatLeadingWhiteLessResets()§7: ('$key' = '$value')",
-                    )
+                    ChatUtils.debug("Gemstone quality is null for item name().formattedTextCompatLeadingWhiteLessResets()§7: ('$key' = '$value')")
                     continue
                 }
                 if (type != null) {
@@ -336,11 +333,7 @@ object SkyBlockItemModifierUtils {
                     val newKey = gemstones.getStringOrDefault(key + "_gem")
                     val newType = GemstoneType.getByNameOrNull(newKey)
                     if (newType == null) {
-                        ChatUtils.debug(
-                            ITEMS,
-                            "Gemstone type is null for item name().formattedTextCompatLeadingWhiteLessResets()§7: " +
-                                "('$newKey' with '$key' = '$value')",
-                        )
+                        ChatUtils.debug("Gemstone type is null for item name().formattedTextCompatLeadingWhiteLessResets()§7: ('$newKey' with '$key' = '$value')")
                         continue
                     }
                     list.add(GemstoneSlot(newType, quality))

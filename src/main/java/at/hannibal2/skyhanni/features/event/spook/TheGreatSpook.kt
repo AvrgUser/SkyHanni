@@ -1,7 +1,6 @@
 package at.hannibal2.skyhanni.features.event.spook
 
 import at.hannibal2.skyhanni.SkyHanniMod
-import at.hannibal2.skyhanni.api.DevConfigAccess
 import at.hannibal2.skyhanni.api.event.HandleEvent
 import at.hannibal2.skyhanni.data.jsonobjects.repo.EventsJson
 import at.hannibal2.skyhanni.data.model.SkyblockStat
@@ -115,7 +114,7 @@ object TheGreatSpook {
 
     @HandleEvent
     private fun onConfigLoad() {
-        val config = DevConfigAccess.simulation.forceGreatSpook
+        val config = SkyHanniMod.feature.dev.debug.forceGreatSpook
         config.afterChange {
             if (config.get()) {
                 isGreatSpookActive = true
@@ -222,7 +221,7 @@ object TheGreatSpook {
         val endTime = data["end_time"] ?: SimpleTimeMark.farPast()
 
         greatSpookTimeRange = startTime..endTime
-        greatSpookEndTime = if (DevConfigAccess.simulation.forceGreatSpook.get()) SimpleTimeMark.farFuture() else endTime
+        greatSpookEndTime = if (SkyHanniMod.feature.dev.debug.forceGreatSpook.get()) SimpleTimeMark.farFuture() else endTime
     }
 
     @HandleEvent

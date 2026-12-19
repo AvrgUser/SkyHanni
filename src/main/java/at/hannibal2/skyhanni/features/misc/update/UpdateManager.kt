@@ -2,7 +2,6 @@ package at.hannibal2.skyhanni.features.misc.update
 
 import at.hannibal2.skyhanni.SkyHanniMod
 import at.hannibal2.skyhanni.SkyHanniMod.launch
-import at.hannibal2.skyhanni.api.DevConfigAccess
 import at.hannibal2.skyhanni.api.event.HandleEvent
 import at.hannibal2.skyhanni.config.ConfigUpdaterMigrator
 import at.hannibal2.skyhanni.config.commands.CommandCategory
@@ -95,7 +94,7 @@ object UpdateManager {
     }
 
     private val config get() = SkyHanniMod.feature.about
-    private val debugConfig get() = DevConfigAccess.simulation
+    private val debugConfig get() = SkyHanniMod.feature.dev.debug
 
     fun reset() {
         updateState = UpdateState.NONE
