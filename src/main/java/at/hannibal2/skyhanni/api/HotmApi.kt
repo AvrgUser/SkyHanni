@@ -1,6 +1,5 @@
 package at.hannibal2.skyhanni.api
 
-import at.hannibal2.skyhanni.SkyHanniMod
 import at.hannibal2.skyhanni.config.storage.ProfileSpecificStorage
 import at.hannibal2.skyhanni.data.ProfileStorageData
 import at.hannibal2.skyhanni.data.hotx.HotmData
@@ -98,7 +97,7 @@ object HotmApi {
         }
 
         companion object {
-            private val shouldSendDebug: Boolean get() = SkyHanniMod.feature.dev.debug.powderMessages
+            private val shouldSendDebug: Boolean get() = DevConfigAccess.debug.powderMessages
         }
     }
 

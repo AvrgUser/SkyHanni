@@ -1,6 +1,7 @@
 package at.hannibal2.skyhanni.features.combat.damageindicator
 
 import at.hannibal2.skyhanni.SkyHanniMod
+import at.hannibal2.skyhanni.api.DevConfigAccess
 import at.hannibal2.skyhanni.api.event.HandleEvent
 import at.hannibal2.skyhanni.config.ConfigUpdaterMigrator
 import at.hannibal2.skyhanni.config.features.combat.damageindicator.DamageIndicatorConfig.NameVisibility
@@ -28,7 +29,6 @@ import at.hannibal2.skyhanni.features.slayer.blaze.HellionShield
 import at.hannibal2.skyhanni.features.slayer.blaze.HellionShieldHelper.setHellionShield
 import at.hannibal2.skyhanni.features.slayer.spider.SlayerSpiderFeatures
 import at.hannibal2.skyhanni.skyhannimodule.SkyHanniModule
-import at.hannibal2.skyhanni.test.DevApi
 import at.hannibal2.skyhanni.test.command.CopyNearbyEntitiesCommand
 import at.hannibal2.skyhanni.test.command.ErrorManager
 import at.hannibal2.skyhanni.utils.ChatUtils
@@ -1116,7 +1116,7 @@ object DamageIndicatorManager {
     @HandleEvent
     private fun onDebugDataCollect(event: DebugDataCollectEvent) {
         event.title("Damage Indicator")
-        if (!DevApi.mainToggles.damageIndicator) {
+        if (!DevConfigAccess.mainToggles.damageIndicator) {
             event.addData("Damage Indicator is manually disabled!")
         } else {
             event.addIrrelevant {
@@ -1131,5 +1131,5 @@ object DamageIndicatorManager {
         }
     }
 
-    private fun isEnabled() = SkyBlockUtils.inSkyBlock && DevApi.mainToggles.damageIndicator
+    private fun isEnabled() = SkyBlockUtils.inSkyBlock && DevConfigAccess.mainToggles.damageIndicator
 }
