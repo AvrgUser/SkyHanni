@@ -4,10 +4,11 @@ import at.hannibal2.skyhanni.SkyHanniMod
 import at.hannibal2.skyhanni.api.event.HandleEvent
 import at.hannibal2.skyhanni.config.ConfigUpdaterMigrator
 import at.hannibal2.skyhanni.data.IslandType
+import at.hannibal2.skyhanni.data.slayer.SlayerApi
 import at.hannibal2.skyhanni.events.ParticleEvent
 import at.hannibal2.skyhanni.events.entity.generic.EntityLeaveWorldEvent
+import at.hannibal2.skyhanni.events.entity.generic.EntityMoveEvent
 import at.hannibal2.skyhanni.events.minecraft.SkyHanniRenderWorldEvent
-import at.hannibal2.skyhanni.events.minecraft.SkyHanniTickEvent
 import at.hannibal2.skyhanni.skyhannimodule.SkyHanniModule
 import at.hannibal2.skyhanni.utils.ColorUtils.toColor
 import at.hannibal2.skyhanni.utils.DelayedRun
@@ -18,8 +19,10 @@ import at.hannibal2.skyhanni.utils.LorenzVec
 import at.hannibal2.skyhanni.utils.MobUtils.isCompletelyDefault
 import at.hannibal2.skyhanni.utils.getLorenzVec
 import at.hannibal2.skyhanni.utils.render.WorldRenderUtils.drawWaypointFilled
+import net.minecraft.client.player.LocalPlayer
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.animal.wolf.Wolf
 import net.minecraft.world.entity.decoration.ArmorStand
 
 @SkyHanniModule
@@ -34,6 +37,7 @@ object InvisibugHighlighter {
     @HandleEvent(onlyOnIsland = IslandType.GALATEA, receiveCancelled = true)
     fun onParticle(event: ParticleEvent) {
         if (!config.enabled) return
+        if (SlayerApi.activeType == SVEN) return
 
         val particle = event.type
         if (particle != ParticleTypes.CRIT) return
@@ -43,6 +47,9 @@ object InvisibugHighlighter {
         val nearestArmorStand = EntityUtils.getEntitiesInBoundingBox<ArmorStand>(aabb).minByOrNull { it.distanceTo(event.location) } ?: return
 
         if (!nearestArmorStand.isCompletelyDefault()) return
+        // T5 wolf slayer should not get flagged
+        val nearestWolfDistance = EntityUtils.getEntitiesInBoundingBox<Wolf>(aabb).minOfOrNull { it.distanceTo(event.location) }
+        if (nearestWolfDistance != null && nearestWolfDistance < DISTANCE) return
 
         DelayedRun.runOrNextTick { invisibugEntities.add(nearestArmorStand) }
 
@@ -51,8 +58,7 @@ object InvisibugHighlighter {
     private val renderOffset = LorenzVec(0.4, -0.2, 0.4)
 
     @HandleEvent(onlyOnIsland = IslandType.GALATEA)
-    fun onTick(event: SkyHanniTickEvent) {
-        if (!event.isMod(5)) return
+    fun onEntityMove(event: EntityMoveEvent<LocalPlayer>) {
         if (!config.enabled) return
         locationsToRender = invisibugEntities.mapNotNull {
             if (it.canBeSeen(32)) it.getLorenzVec() else null
