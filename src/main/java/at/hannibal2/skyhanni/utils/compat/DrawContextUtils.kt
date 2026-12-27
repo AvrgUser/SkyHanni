@@ -47,6 +47,8 @@ object DrawContextUtils {
         }
     }
 
+    fun hasContext() = _drawContext != null
+
     fun translate(x: Double, y: Double) {
         drawContext.pose().translate(x.toFloat(), y.toFloat())
     }

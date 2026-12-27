@@ -1,8 +1,15 @@
 package at.hannibal2.skyhanni.mixins.init;
 
+import net.fabricmc.loader.api.FabricLoader;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnList;
+import org.objectweb.asm.tree.LdcInsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
-import org.spongepowered.asm.mixin.injection.InjectionPoint;
 
 import java.io.IOException;
 import java.net.MalformedURLException;
@@ -22,6 +29,13 @@ import java.util.zip.ZipInputStream;
 
 public class SkyHanniMixinPlugin implements IMixinConfigPlugin {
     public static final List<SkyHanniMixinPlugin> instances = new ArrayList<>();
+
+    private static final String ENTITY_INTERNAL = "net/minecraft/world/entity/Entity";
+    private static final String HOOK_INTERNAL = "at/hannibal2/skyhanni/mixins/hooks/EntityRenderThreadHook";
+    private static final String HOOK_DESC = Type.getMethodDescriptor(
+        Type.VOID_TYPE,
+        Type.getType(String.class)
+                                                                    );
 
     public String mixinPackage;
 
@@ -136,11 +150,36 @@ public class SkyHanniMixinPlugin implements IMixinConfigPlugin {
     }
 
     @Override
-    public void preApply(String targetClassName, org.objectweb.asm.tree.ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
+    public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
+        if (!FabricLoader.getInstance().isDevelopmentEnvironment()) return;
+        if (!ENTITY_INTERNAL.equals(targetClass.name)) {
+            return;
+        }
+
+        for (MethodNode method : targetClass.methods) {
+            int acc = method.access;
+            if ((acc & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE | Opcodes.ACC_SYNTHETIC)) != 0) {
+                continue;
+            }
+            if ("<clinit>".equals(method.name) || method.instructions == null) {
+                continue;
+            }
+
+            InsnList inject = new InsnList();
+            inject.add(new LdcInsnNode(method.name + method.desc));
+            inject.add(new MethodInsnNode(
+                Opcodes.INVOKESTATIC,
+                HOOK_INTERNAL,
+                "onEntityAccess",
+                HOOK_DESC,
+                false
+            ));
+            method.instructions.insert(inject);
+        }
     }
 
     @Override
-    public void postApply(String targetClassName, org.objectweb.asm.tree.ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
+    public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
         appliedMixins.add(mixinClassName);
     }
 }
