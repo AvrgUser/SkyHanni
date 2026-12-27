@@ -40,10 +40,11 @@ object EntityRenderThreadHook {
     private fun findSkyHanniCaller(): String? = walker.walk { stream ->
         stream
             .map { it.declaringClass.name to it.methodName }
-            .dropWhile { [className, _] ->
-                className == HOOK_CLASS_NAME ||
-                    className.startsWith("net.minecraft.world.entity.") ||
-                    className.startsWith("at.hannibal2.skyhanni.api.event.")
+            .filter { [className, _] ->
+                className.startsWith("at.hannibal2.skyhanni.") &&
+                    !className.startsWith("at.hannibal2.skyhanni.api.event.") &&
+                    !className.startsWith("at.hannibal2.skyhanni.utils.") &&
+                    className != HOOK_CLASS_NAME
             }
             .findFirst()
             .map { [className, methodName] -> "$className#$methodName" }
