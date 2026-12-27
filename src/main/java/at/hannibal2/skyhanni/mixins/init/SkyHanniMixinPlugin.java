@@ -31,11 +31,11 @@ public class SkyHanniMixinPlugin implements IMixinConfigPlugin {
     public static final List<SkyHanniMixinPlugin> instances = new ArrayList<>();
 
     private static final String ENTITY_INTERNAL = "net/minecraft/world/entity/Entity";
-    private static final String HOOK_INTERNAL = "at/hannibal2/skyhanni/mixins/hooks/EntityRenderThreadHook";
+    private static final String HOOK_INTERNAL = "at/hannibal2/skyhanni/test/EntityRenderThreadHook";
     private static final String HOOK_DESC = Type.getMethodDescriptor(
         Type.VOID_TYPE,
         Type.getType(String.class)
-                                                                    );
+    );
 
     public String mixinPackage;
 

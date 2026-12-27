@@ -26,29 +26,23 @@ import at.hannibal2.skyhanni.data.jsonobjects.local.KnownFeaturesJson
 import at.hannibal2.skyhanni.data.jsonobjects.local.VisualWordsJson
 import at.hannibal2.skyhanni.data.repo.SkyHanniRepoManager
 import at.hannibal2.skyhanni.events.SecondPassedEvent
-import at.hannibal2.skyhanni.events.entity.generic.EntityEnterWorldEvent
 import at.hannibal2.skyhanni.events.utils.InitFinishedEvent
 import at.hannibal2.skyhanni.events.utils.PreInitFinishedEvent
-import at.hannibal2.skyhanni.features.inventory.chocolatefactory.CFApi
 import at.hannibal2.skyhanni.skyhannimodule.LoadedModules
 import at.hannibal2.skyhanni.skyhannimodule.SkyHanniModule
 import at.hannibal2.skyhanni.utils.ChatUtils
 import at.hannibal2.skyhanni.utils.InventoryUtils
 import at.hannibal2.skyhanni.utils.MinecraftConsoleFilter
-import at.hannibal2.skyhanni.utils.RenderUtils.renderRenderable
 import at.hannibal2.skyhanni.utils.VersionConstants
 import at.hannibal2.skyhanni.utils.compat.MinecraftCompat
 import at.hannibal2.skyhanni.utils.coroutines.CompatCoroutineManager
 import at.hannibal2.skyhanni.utils.coroutines.CoroutineSettings
 import at.hannibal2.skyhanni.utils.coroutines.SkyHanniCoroutineManager
 import at.hannibal2.skyhanni.utils.render.item.SkyHanniItemRenderCoordinator
-import at.hannibal2.skyhanni.utils.renderables.Renderable
-import at.hannibal2.skyhanni.utils.renderables.primitives.text
 import at.hannibal2.skyhanni.utils.system.ModVersion
 import at.hannibal2.skyhanni.utils.system.PlatformUtils
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.resources.Identifier
-import net.minecraft.world.entity.Entity
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.io.File
@@ -116,24 +110,6 @@ object SkyHanniMod : CompatCoroutineManager by SkyHanniCoroutineManager(
         if (event.repeatSeconds(60)) configManager.saveConfig(ConfigFileType.FEATURES, "auto-save-60s")
         if (!event.repeatSeconds(10)) return
         CoroutineSettings("config pending save").withIOContext().launch { configManager.savePendingConfigs() }
-    }
-
-    private var entity: Entity? = null
-    @HandleEvent
-    private fun onEntitySpawn(event: EntityEnterWorldEvent<*>) {
-        val entity = event.entity
-        println("is alive1 ${entity.isAlive}")
-        this.entity = entity
-    }
-
-    @HandleEvent
-    private fun onChestGuiRender() {
-        val entity = entity ?: return
-        val text = "is alive2 ${entity.isAlive}"
-        val display = Renderable.text(text)
-        CFApi.config.position.renderRenderable(
-            display, posLabel = "Test",
-        )
     }
 
     @HandleEvent
