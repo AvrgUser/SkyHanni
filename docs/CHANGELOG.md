@@ -1,5 +1,61 @@
 # SkyHanni - Change Log
 
+## Version 11.0.0
+
+### Improvements
+
+#### Farming
+
++ Fixed Juicy and Salty Nozzles showing up as Organic Matter in the Composter Overlay. - wodosharlatan (https://github.com/SkyHanniStudios/SkyHanni/pull/6866)
+
+#### Fishing
+
++ Fixed bonus Trophy Fish from the Geometric Reforge not being detected. - Avrg (https://github.com/SkyHanniStudios/SkyHanni/pull/6569)
+
+#### Mining
+
++ Fixed Commissions Blocks Color graying out Gemstones needed for a Commission. - goldkunibert (https://github.com/SkyHanniStudios/SkyHanni/pull/6845)
++ Fixed wrong location for Glacite Mineshaft Entrance and Ladder waypoints when lagging. - goldkunibert (https://github.com/SkyHanniStudios/SkyHanni/pull/6861)
+
+#### Inventory
+
++ Fixed Mixins in Non-God Pot Effects. - Avrg (https://github.com/SkyHanniStudios/SkyHanni/pull/6842)
+   + Fixed Blizzard in a Bottle not being detected.
+   + Fixed Scatha-in-a-Bottle showing with Show Mixins turned off.
+
+#### Misc
+
++ Improved Non-God Pot Effects by hiding the level of effects with a max level of 1. - Avrg (https://github.com/SkyHanniStudios/SkyHanni/pull/6842)
++ Fixed clicking in SkyHanni GUIs. - Dae (https://github.com/SkyHanniStudios/SkyHanni/pull/6854)
+   + Fixed buttons being clicked when moving onto them with the mouse button held down.
+   + Fixed scrolled-out entries in scroll lists still being clickable.
++ Fixed Custom Todos not updating when another one causes an error. - ninjaguardian (https://github.com/SkyHanniStudios/SkyHanni/pull/6818)
+
+### Technical Details
+
++ Added Copy Sub-Location debug keybind. - LegentPc (https://github.com/SkyHanniStudios/SkyHanni/pull/6314)
++ Changed direct console printing to use a logger. - ninjaguardian (https://github.com/SkyHanniStudios/SkyHanni/pull/6817)
++ Cleaned up reading Enchantments, Attributes, Runes and Foraging Boosters from item NBT. - hannibal2 (https://github.com/SkyHanniStudios/SkyHanni/pull/6846)
++ Fixed `InventoryUpdatedEvent` not firing when a slot gets emptied. - Dae (https://github.com/SkyHanniStudios/SkyHanni/pull/6855)
++ Improved Detekt performance and progress reporting. - Dae (https://github.com/SkyHanniStudios/SkyHanni/pull/6835)
+   + Improved the speed, roughly from 3m30s to 1m30s.
+   + Reduced the memory usage by about half.
+   + Added granular caching.
+   + Improved the granularity of the progress reporting.
++ Improved the Gradle build setup. - Dae (https://github.com/SkyHanniStudios/SkyHanni/pull/6835)
+   + Changed build memory to scale with the machine it runs on.
+   + Changed Gradle to download and use the correct JDK by itself.
++ Refactored polling events. - Dae (https://github.com/SkyHanniStudios/SkyHanni/pull/6827)
+   + Changed the handlers of `SecondPassedEvent` (`onSecondPassed`), `SkyHanniTickEvent` (`onTick`) and `SkyHanniServerTickEvent` (`onServerTick`) to be private.
+   + Removed unused polling handlers, `DateChangeEvent` and the SkyHanni Event Counter debug option.
+   + Renamed `ServerTickEvent` to `SkyHanniServerTickEvent`.
+   + Moved `SecondPassedEvent`, `SkyHanniTickEvent` and `SkyHanniServerTickEvent` to a new `SkyHanniPollingEvents` file in the events package.
+
+#### Removed Features
+
++ Removed Sixth Visitor Estimate & Warning. - Alex (https://github.com/SkyHanniStudios/SkyHanni/pull/6825)
+   + The Visitor queue does not work like this anymore after the [Ghost Visitors SkyBlock update](https://hypixel.net/threads/october-27-ghost-visitors-bug-fixes.6165200/).
+
 ## Version 10.0.0
 
 ### New Features
