@@ -114,6 +114,7 @@ object EnoughUpdatesManager {
     private var neuPetsJson: NeuPetsJson? = null
     private var neuPetNums: NeuPetNumsJson? = null
     private var repoItemFileCount = 0
+    private var repoItemOverlayFileCount = 0
 
     private var overlayOps: RegistryOps<Tag>? = null
     private var overlayOpsRegistries: HolderLookup.Provider? = null
@@ -156,6 +157,7 @@ object EnoughUpdatesManager {
         val overlays = fileSystem.findNeuItemOverlayCandidates()
         val worldDataVersion = SharedConstants.WORLD_VERSION
         repoItemFileCount = list.size
+        repoItemOverlayFileCount = overlays.size
         progress.innerProgressStart(list.size)
         // Todo, instead of mapping this in a massive function, stream them to File objects (relatively cheap),
         //  and use `.readAsJson()`, `readRaw()`, or `readBytes()`
@@ -496,7 +498,7 @@ object EnoughUpdatesManager {
 
     fun reportItemOverlayStatus() {
         val loadedItems = itemMap.values.count { it.itemOverlay != null }
-        val directorySize = EnoughUpdatesRepoManager.repoFileSystem.findNeuItemOverlayCandidates().size
+        val directorySize = repoItemOverlayFileCount
 
         val status = when {
             directorySize == 0 -> "§cNo item directory entries found!"
