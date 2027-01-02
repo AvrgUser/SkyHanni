@@ -1,6 +1,5 @@
 import at.hannibal2.skyhanni.skyhannimodule.VirtualEnumWriter
 import at.skyhanni.sharedvariables.ProjectTarget
-import at.skyhanni.sharedvariables.SHVersionInfo
 import dev.detekt.gradle.Detekt
 import dev.detekt.gradle.DetektCreateBaselineTask
 import net.fabricmc.loom.task.RemapSourcesJarTask
@@ -18,8 +17,8 @@ import skyhannibuildsystem.BuildProgressService
 import skyhannibuildsystem.ChangelogVerification
 import skyhannibuildsystem.JavacProgressArgument
 import skyhannibuildsystem.DownloadBackupRepo
+import skyhannibuildsystem.NestedJarsFilter
 import skyhannibuildsystem.PublishToModrinth
-import skyhannibuildsystem.progress.DetektProgressListener
 import skyhannibuildsystem.progress.KspProgressProbe
 import com.google.devtools.ksp.gradle.KspAATask
 import kotlin.jvm.java
@@ -33,7 +32,7 @@ plugins {
     kotlin("jvm")
     id("com.google.devtools.ksp")
     `maven-publish`
-    id("io.github.davidarthurcole.daetekt")
+    id("me.daecole.daetekt")
 }
 
 val target = ProjectTarget.entries.find { it.projectPath == project.path }!!
@@ -143,11 +142,13 @@ abstract class ArgFileClientProductionRunTask : ClientProductionRunTask() {
     }
 }
 
+@Suppress("UnstableApiUsage")
 tasks.register<ArgFileClientProductionRunTask>("prodClient") {
     description = "Interactive Minecraft client"
     notCompatibleWithConfigurationCache("Interactive client launches must start a new process every time.")
     outputs.upToDateWhen { false }
     runDir = file("run")
+    mods.setFrom(tasks.shadowJar, configurations.named("productionRuntimeMods"))
 }
 
 if (target == primaryTarget) {
@@ -169,7 +170,6 @@ dependencies {
     ksp(buildSrcJar)
     buildProgressPlugin(buildSrcJar)
     buildProgressJavacPlugin(libs.kotlin.stdlib)
-    detektPlugins(buildSrcJar)
 
     ksp(libs.autoservice.ksp)
     implementation(libs.autoservice.annotations)
@@ -282,7 +282,13 @@ afterEvaluate {
 tasks.withType<KspAATask> {
     dependsOn(virtualEnums)
     kspClasspath.from(layout.buildDirectory.file("ksp-loader-${target.minecraftVersion.versionName}"))
-    BuildProgress.watch(this, buildProgressDirectory.resolve("$name.txt"), buildProgressService, objects, buildProgressTimings)
+    BuildProgress.watch(
+        this,
+        buildProgressDirectory.resolve("$name.txt"),
+        buildProgressService,
+        objects,
+        buildProgressTimings,
+    )
 }
 
 tasks.withType<Test> {
@@ -365,7 +371,9 @@ if (target == primaryTarget) {
         classpath = sourceSets.test.get().runtimeClasspath
         val outputFile = layout.buildDirectory.file("regexes/constants.json")
         outputs.file(outputFile)
-        systemProperty("skyhanni.regexDump.label", SHVersionInfo.gitHash)
+        val gitHash = providers.exec { commandLine("git", "rev-parse", "--short", "HEAD") }.standardOutput.asText.map(String::trim)
+        inputs.property("gitHash", gitHash)
+        doFirst { (this as Test).systemProperty("skyhanni.regexDump.label", gitHash.get()) }
         systemProperty("skyhanni.regexDump.file", outputFile.get().asFile.absolutePath)
         filter {
             includeTestsMatching("at.hannibal2.skyhanni.test.RepoPatternDumpTest")
@@ -447,16 +455,23 @@ tasks.shadowJar {
     relocate("io.github.notenoughupdates.moulconfig", "at.hannibal2.skyhanni.deps.moulconfig")
     relocate("moe.nea.libautoupdate", "at.hannibal2.skyhanni.deps.libautoupdate")
     relocate("com.notkamui.keval", "at.hannibal2.skyhanni.deps.keval")
+
+    val nestedJars = files(tasks.named("processIncludeJars")).asFileTree
+    from(nestedJars) {
+        into("META-INF/jars")
+    }
+    filesMatching("fabric.mod.json") {
+        filter<NestedJarsFilter>("nestedJars" to nestedJars.files)
+    }
 }
-// Loom only nests `include`d jars into the default jar task; wire them into the final jar too
-@Suppress("UnstableApiUsage")
-loom.nestJars(tasks.shadowJar, configurations.named("include"))
 tasks.jar {
     archiveClassifier.set("nodeps")
     destinationDirectory.set(layout.buildDirectory.dir("badjars"))
+    // Tests still run this task. This drops Loom's ManifestModificationAction and NestJarsAction, which rewrite the finished jar
+    actions = actions.take(1)
 }
 
-tasks.assemble.get().dependsOn(tasks.shadowJar)
+tasks.assemble.get().setDependsOn(listOf(tasks.shadowJar))
 
 val sourcesJar = tasks.register<Jar>("sourcesJar") {
     description = "Assemble main source set into a jar, for Maven publication"
@@ -487,6 +502,11 @@ publishing.publications {
 
 detekt {
     buildUponDefaultConfig = true
+    if (!providers.gradleProperty("detekt.analysisSessions").isPresent) {
+        val runtime = Runtime.getRuntime()
+        val heapMegabytes = runtime.maxMemory() / (1024 * 1024)
+        analysisSessions = minOf(runtime.availableProcessors() / 2L, heapMegabytes / 1536).toInt().coerceAtLeast(1)
+    }
     config.setFrom(rootProject.layout.projectDirectory.file("detekt/detekt.yml"))
     baseline = file(rootProject.layout.projectDirectory.file("detekt/baseline-main.xml"))
     source.setFrom(
@@ -525,7 +545,15 @@ tasks.withType<Detekt>().configureEach {
 
     val detektBasePath = basePath.map(::File).getOrElse(rootProject.layout.projectDirectory.asFile)
     val reportFile = detektBasePath.resolve(BuildProgress.DIRECTORY).resolve(BuildProgress.DETEKT_REPORT_FILE_NAME)
-    BuildProgress.watch(this, reportFile, buildProgressService, objects, buildProgressTimings, DetektProgressListener.SESSION_STATUS)
+    BuildProgress.watch(
+        this,
+        reportFile,
+        buildProgressService,
+        objects,
+        buildProgressTimings,
+        BuildProgress.DETEKT_FILE_PROPERTY,
+        showMemory = true,
+    )
 
     val isDetektMain = name == "detektMain"
     val outputFileName = if (isDetektMain) "main" else "detekt"
@@ -556,6 +584,8 @@ tasks.withType<RemapSourcesJarTask>().configureEach {
 tasks.matching { it.name == "kspTestKotlin" || it.name == "kspTestJava" }.configureEach {
     enabled = false
 }
+
+apply(from = rootProject.file("gradle/source-change-guard.gradle.kts"))
 
 tasks.matching { it.name.startsWith("stonecutterGenerate") || it.name == "ideaSyncTask" }.configureEach {
     dependsOn(virtualEnums)

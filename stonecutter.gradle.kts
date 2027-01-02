@@ -107,12 +107,26 @@ allprojects {
             }
         }
 
+        // RenderChest
         exclusiveContent {
             forRepositories(
                 repositories.maven("https://maven.azureaaron.net/releases"),
             )
             filter {
                 includeGroupAndSubgroups("net.azureaaron")
+            }
+        }
+
+        // Daetekt
+        exclusiveContent {
+            forRepositories(
+                repositories.mavenLocal(),
+                // This is specifically necessary, since Google's cache does not frequently cache 'smaller' packages.
+                // This prevents 429s for very freshly released versions. -Dae
+                repositories.maven("https://repo1.maven.org/maven2"),
+            )
+            filter {
+                includeGroupAndSubgroups("me.daecole.daetekt")
             }
         }
     }
@@ -131,6 +145,7 @@ tasks.register<JavaExec>(VirtualEnumWriter.TASK) {
     val sources = layout.projectDirectory.dir("src/main/java")
     val marker = layout.buildDirectory.file("virtual-enums/state")
     inputs.files(fileTree(sources) { include("**/*.kt") })
+    onlyIf { sources.asFileTree.any { it.extension == "kt" && "@VirtualEnum" in it.readText() } }
     outputs.file(marker)
     mainClass.set(VirtualEnumWriter::class.java.name)
     classpath(files(VirtualEnumWriter::class.java.protectionDomain.codeSource.location.toURI()), virtualEnumWriter)
