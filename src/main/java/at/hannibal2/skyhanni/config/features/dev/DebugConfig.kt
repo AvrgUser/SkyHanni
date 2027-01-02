@@ -64,6 +64,11 @@ class DebugConfig {
     var copyInternalName = InputConstants.UNKNOWN
 
     @Expose
+    @ConfigOption(name = "Copy Sub-Location", desc = "Copies the current SkyBlock sub-location to the clipboard.")
+    @ConfigEditorKeyMapping
+    var copySubLocation = InputConstants.UNKNOWN
+
+    @Expose
     @ConfigOption(
         name = "Copy Cosmetics Skull Data",
         desc = "Copies the cosmetic data for skins with different variants but no animations."
@@ -147,6 +152,16 @@ class DebugConfig {
 
     @Expose
     @ConfigOption(
+        name = "Load Repos From Disk",
+        desc = "Load the SkyHanni and NEU repo from the folders .minecraft/skyhanni/shrepo and .minecraft/skyhanni/neurepo " +
+            "instead of the downloaded tar.gz. Edit the files, then run /shreloadlocalrepo or /neureloadrepo.\n" +
+            "§cEvery new tar.gz overwrites the folder: auto update, /shupdaterepo, /neuresetrepo and the backup repo.",
+    )
+    @ConfigEditorBoolean
+    var loadRepoFromDisk: Boolean = false
+
+    @Expose
+    @ConfigOption(
         name = "Print Missing Bazaar Items",
         desc = "Print unknown Bazaar items to the console.",
     )
@@ -169,14 +184,6 @@ class DebugConfig {
     )
     @ConfigEditorBoolean
     var alwaysOutdated: Boolean = false
-
-    @Expose
-    @ConfigOption(
-        name = "SkyHanni Event Counter",
-        desc = "Count once per second how many SkyHanni events get triggered, show the total amount in console output.",
-    )
-    @ConfigEditorBoolean
-    var eventCounter: Boolean = false
 
     @Expose
     @ConfigOption(
