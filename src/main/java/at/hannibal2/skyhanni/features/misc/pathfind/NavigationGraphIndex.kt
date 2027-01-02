@@ -32,8 +32,6 @@ object NavigationGraphIndex {
 
     private data class GraphSource(val name: String, val island: IslandType)
 
-    private val islandsWithoutGraphs = setOf(IslandType.DARK_AUCTION)
-
     private val loadMutex = Mutex()
     @Volatile
     private var cachedGraphs: List<IslandGraphData>? = null
@@ -117,7 +115,6 @@ object NavigationGraphIndex {
                 it.isValidIsland() &&
                     it.apiName != null &&
                     !IslandGraphs.isGraphIgnored(it) &&
-                    it !in islandsWithoutGraphs &&
                     it !in IslandTypeTag.NO_FIXED_NPC_LOCATIONS
             }
             .forEach { add(GraphSource(it.name, it)) }
