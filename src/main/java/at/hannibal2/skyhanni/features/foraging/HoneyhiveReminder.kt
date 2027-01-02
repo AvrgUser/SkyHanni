@@ -6,6 +6,7 @@ import at.hannibal2.skyhanni.data.IslandGraphs
 import at.hannibal2.skyhanni.data.IslandType
 import at.hannibal2.skyhanni.data.ProfileStorageData
 import at.hannibal2.skyhanni.data.model.graph.GraphNodeTag
+import at.hannibal2.skyhanni.data.title.TitleContext
 import at.hannibal2.skyhanni.data.title.TitleManager
 import at.hannibal2.skyhanni.events.chat.SkyHanniChatEvent
 import at.hannibal2.skyhanni.features.fame.ReminderUtils
@@ -51,8 +52,13 @@ object HoneyhiveReminder {
         "QUEEN BEE! The Honeyhive instantly refilled with loot!",
     )
 
+    private val queenBeeStreakWindow = 1.minutes
+
     private var notifyOnIslandSwap = false
     private var currentlyNavigating = false
+    private var queenBeeTitle: TitleContext? = null
+    private var queenBeeStreak = 0
+    private var queenBeeStreakExpiresAt = SimpleTimeMark.farPast()
 
     @HandleEvent(onlyOnIsland = IslandType.TORRHUS_CANYON)
     private fun onChat(event: SkyHanniChatEvent.Allow) {
@@ -65,9 +71,27 @@ object HoneyhiveReminder {
             }
 
             config.queenBeeNotification && queenBeePattern.matches(message) -> {
-                TitleManager.sendTitle("§6Honeyhive Instantly Refilled!")
+                onQueenBeeRefill()
             }
         }
+    }
+
+    private fun onQueenBeeRefill() {
+        queenBeeStreak = if (queenBeeStreakExpiresAt.isInFuture()) {
+            queenBeeStreak + 1
+        } else {
+            1
+        }
+        queenBeeStreakExpiresAt = queenBeeStreakWindow.fromNow()
+
+        val suffix = if (queenBeeStreak > 1) " (x$queenBeeStreak)" else ""
+
+        queenBeeTitle?.takeIf { it.alive }?.stop()
+
+        TitleManager.sendTitle(
+            "§6Honeyhive Instantly Refilled!$suffix",
+            addType = if (queenBeeStreak > 1) FORCE_FIRST else QUEUE,
+        )?.let { queenBeeTitle = it }
     }
 
     @HandleEvent
@@ -138,6 +162,10 @@ object HoneyhiveReminder {
     @HandleEvent
     private fun onIslandLeave() {
         currentlyNavigating = false
+        queenBeeTitle?.stop()
+        queenBeeTitle = null
+        queenBeeStreak = 0
+        queenBeeStreakExpiresAt = SimpleTimeMark.farPast()
     }
 
     @HandleEvent(onlyOnIsland = IslandType.TORRHUS_CANYON)

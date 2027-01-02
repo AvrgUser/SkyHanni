@@ -113,7 +113,7 @@ object EliteFarmersLeaderboard {
     }
 
     @HandleEvent(onlyOnIsland = IslandType.GARDEN)
-    fun onSecondPassed() {
+    private fun onSecondPassed() {
         if (lastPassedMessage.passedSince() < 30.seconds) return
         eliteLeaderboardData.forEach { lbType ->
             if (!getLeaderboardConfig(lbType.key).showLbChange) return@forEach
@@ -129,7 +129,9 @@ object EliteFarmersLeaderboard {
                             }
                             val contribUUID = ContributorManager.getUUIDFromDisplayName(name)
                             if (contribUUID != null) {
-                                AchievementManager.completeAchievement(BETTER_THAN_DEV_ACHIEVEMENT)
+                                if (!ContributorManager.isExcludedFromAchievements(contribUUID)) {
+                                    AchievementManager.completeAchievement(BETTER_THAN_DEV_ACHIEVEMENT)
+                                }
                                 ContributorManager.getSuffix(contribUUID)?.let {
                                     append(" ")
                                     append(it) {

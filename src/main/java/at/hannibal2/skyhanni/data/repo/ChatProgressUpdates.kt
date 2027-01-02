@@ -4,7 +4,7 @@ import at.hannibal2.skyhanni.SkyHanniMod
 import at.hannibal2.skyhanni.api.event.HandleEvent
 import at.hannibal2.skyhanni.config.commands.CommandCategory
 import at.hannibal2.skyhanni.config.commands.CommandRegistrationEvent
-import at.hannibal2.skyhanni.events.minecraft.SkyHanniTickEvent
+import at.hannibal2.skyhanni.events.SkyHanniTickEvent
 import at.hannibal2.skyhanni.skyhannimodule.SkyHanniModule
 import at.hannibal2.skyhanni.test.command.ErrorManager
 import at.hannibal2.skyhanni.utils.ChatUtils
@@ -200,12 +200,12 @@ class ChatProgressUpdates private constructor(val category: ChatProgressCategory
 
         fun startBlock(
             label: String,
-            block: (ChatProgressUpdates) -> Unit
+            block: (ChatProgressUpdates) -> Unit,
         ): ChatProgressUpdates = start(label).apply { block(this) }
 
         suspend fun startSuspendBlock(
             label: String,
-            block: suspend (ChatProgressUpdates) -> Unit
+            block: suspend (ChatProgressUpdates) -> Unit,
         ): ChatProgressUpdates = start(label).apply { block(this) }
 
         fun toggle() {
@@ -324,7 +324,7 @@ class ChatProgressUpdates private constructor(val category: ChatProgressCategory
         }
 
         @HandleEvent(onlyOnSkyblock = true)
-        fun onTick(event: SkyHanniTickEvent) {
+        private fun onTick(event: SkyHanniTickEvent) {
             if (!event.isMod(2)) return
 
             for (update in updates.filter { it.isEnabled() && it.currentlyRunning }) {
