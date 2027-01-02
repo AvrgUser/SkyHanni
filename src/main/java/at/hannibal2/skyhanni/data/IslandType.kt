@@ -112,7 +112,7 @@ enum class IslandType(private val nameFallback: String, private val apiNameFallb
         fun getByIdOrUnknown(id: String): IslandType = getByIdOrNull(id) ?: UNKNOWN
 
         @HandleEvent(priority = HandleEvent.HIGH)
-        private fun onRepoReload(event: RepositoryReloadEvent)  {
+        private fun onRepoReload(event: RepositoryReloadEvent) {
             val data = event.getConstant<IslandTypeJson>("misc/IslandType")
 
             entries.forEach { islandType ->

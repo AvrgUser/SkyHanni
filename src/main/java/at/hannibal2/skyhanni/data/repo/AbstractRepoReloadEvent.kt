@@ -4,7 +4,6 @@ import at.hannibal2.skyhanni.api.event.SkyHanniEvent
 import kotlinx.coroutines.runBlocking
 
 abstract class AbstractRepoReloadEvent(open val manager: AbstractRepoManager<*>) : SkyHanniEvent() {
-    // TODO: runBlocking starts a new coroutine instead of using the existing one
     inline fun <reified T : Any> getConstant(constant: String): T = runBlocking {
         runCatching {
             // This will throw an error if the constant is not found
