@@ -9,6 +9,7 @@ import at.hannibal2.skyhanni.utils.coroutines.CoroutineUtils
 import com.google.gson.JsonElement
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream
+import org.jetbrains.annotations.VisibleForTesting
 import java.io.File
 import java.io.FileNotFoundException
 import java.nio.file.Files
@@ -158,6 +159,11 @@ class RepoFileSystem(private val logger: RepoLogger) {
         empty.forEach { [relativePath, _] -> logger.error("Empty tar.gz entry: $relativePath") }
         storage.putAll(filled)
         return empty.size
+    }
+
+    @VisibleForTesting
+    internal fun write(path: String, bytes: ByteArray) {
+        storage[path] = bytes
     }
 
     companion object {
