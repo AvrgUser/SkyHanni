@@ -5,6 +5,7 @@ import at.hannibal2.skyhanni.api.event.HandleEvent
 import at.hannibal2.skyhanni.api.pet.CurrentPetApi
 import at.hannibal2.skyhanni.config.storage.Resettable
 import at.hannibal2.skyhanni.data.InteractClickType
+import at.hannibal2.skyhanni.data.IslandType
 import at.hannibal2.skyhanni.data.ProfileStorageData
 import at.hannibal2.skyhanni.data.jsonobjects.repo.ExperimentsJson
 import at.hannibal2.skyhanni.events.GuiContainerEvent
@@ -467,7 +468,9 @@ object ExperimentationTableApi {
     @HandleEvent(onlyOnIslandTypeTag = [HAS_EXPERIMENT_TABLE])
     private fun onInventoryFullyOpened(event: InventoryFullyOpenedEvent) {
         if (!inTable) return
-        updateTablePosition()
+        if (IslandType.PRIVATE_ISLAND.isInIsland()) {
+            updateTablePosition()
+        }
         event.tryProcessExperimentOver()
     }
 
