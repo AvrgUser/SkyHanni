@@ -115,7 +115,7 @@ object MineshaftPityDisplay {
             .apply {
                 if (originalOre != null) addOrPut(originalOre, -1)
             }
-            .forEach { (block, amount) ->
+            .forEach { [block, amount] ->
                 block.getPityBlock()?.let { it.spreadBlocksBroken += amount }
             }
 
@@ -192,7 +192,7 @@ object MineshaftPityDisplay {
     }
 
     @HandleEvent
-    fun onSecondPassed(event: SecondPassedEvent) {
+    private fun onSecondPassed(event: SecondPassedEvent) {
         if (!isDisplayEnabled()) return
         update()
     }

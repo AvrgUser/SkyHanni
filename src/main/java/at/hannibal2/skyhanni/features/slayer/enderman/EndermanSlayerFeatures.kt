@@ -160,7 +160,7 @@ object EndermanSlayerFeatures {
     }
 
     private fun drawSittingBeacon(event: SkyHanniRenderWorldEvent) {
-        for ((location, time) in sittingBeacon) {
+        for ([location, time] in sittingBeacon) {
             if (location.distanceToPlayer() > 20) continue
             if (beaconConfig.showLine) {
                 event.drawLineToCrosshair(
@@ -182,7 +182,7 @@ object EndermanSlayerFeatures {
     }
 
     @HandleEvent(onlyOnIsland = IslandType.THE_END)
-    fun onSecondPassed(event: SecondPassedEvent) {
+    private fun onSecondPassed(event: SecondPassedEvent) {
         nukekubiSkulls.removeAll {
             if (it.deceased) {
                 RenderLivingEntityHelper.removeEntityColor(it)

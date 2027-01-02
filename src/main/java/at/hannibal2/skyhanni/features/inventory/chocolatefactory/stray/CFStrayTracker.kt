@@ -212,7 +212,7 @@ object CFStrayTracker {
 
     private fun extractGoldenTypesCaught(data: Data): String {
         val goldenList = mutableListOf<String>()
-        data.goldenTypesCaught.sortedDesc().forEach { (key, count) -> goldenTypesMap[key]?.invoke(count, goldenList) }
+        data.goldenTypesCaught.sortedDesc().forEach { [key, count] -> goldenTypesMap[key]?.invoke(count, goldenList) }
         return if (goldenList.isEmpty()) "" else ("\n" + goldenList.joinToString("\n"))
     }
 
@@ -272,7 +272,7 @@ object CFStrayTracker {
     }
 
     @HandleEvent
-    fun onSecondPassed() {
+    private fun onSecondPassed() {
         if (!isEnabled()) return
         InventoryUtils.getItemsInOpenChest().filter {
             claimedStraysSlots.contains(it.containerSlot)

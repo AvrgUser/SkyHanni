@@ -128,7 +128,7 @@ object HarvestFeastManager {
     }
 
     @HandleEvent(onlyOnSkyblock = true)
-    fun onSecondPassed() {
+    private fun onSecondPassed() {
         if (displayDirty) updateDisplay()
         fetch()
     }
@@ -244,7 +244,7 @@ object HarvestFeastManager {
     private fun readCropTimestamps(items: Map<Int, SafeItemStack>): Map<CropType, SimpleTimeMark?> {
         val outputMap = CropType.entries.associateWith { null }.toMutableMap<CropType, SimpleTimeMark?>()
 
-        items.filterKeys { it in ALL_CROPS_SLOTS }.forEach { (_, stack) ->
+        items.filterKeys { it in ALL_CROPS_SLOTS }.forEach { [_, stack] ->
             val crop = CropType.getByNameOrNull(stack.cleanName)
             val lore = stack.getCleanLore()
             willBeInSeasonPattern.firstMatcher(lore) {

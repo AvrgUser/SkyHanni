@@ -148,7 +148,7 @@ object VanquisherWaypointShare {
     }
 
     @HandleEvent
-    fun onSecondPassed(event: SecondPassedEvent) {
+    private fun onSecondPassed(event: SecondPassedEvent) {
         if (!isEnabled()) return
         if (event.repeatSeconds(3)) {
             sharedWaypoints.values.removeIf { it.spawnTime.passedSince() > 60.seconds }
@@ -165,7 +165,7 @@ object VanquisherWaypointShare {
     }
 
     private fun handleShared(message: String, event: SkyHanniChatEvent.Allow) {
-        val (rawName, location) = sharedPattern.matchMatchers(message) {
+        val [rawName, location] = sharedPattern.matchMatchers(message) {
             val channel = group("channel")
             val isGlobalChat = channel.isNullOrEmpty()
 
@@ -186,7 +186,7 @@ object VanquisherWaypointShare {
         sharedWaypoints[name] = SharedVanquisher(playerDisplayName, location, SimpleTimeMark.now())
 
         if (!playerIsYou) {
-            val (x, y, z) = location.toDoubleArray().map { it.toInt() }
+            val [x, y, z] = location.toDoubleArray().map { it.toInt() }
             ChatUtils.notifyOrDisable(
                 "$playerDisplayName§r found a Vanquisher at §b$x $y $z§r!",
                 config::enabled,

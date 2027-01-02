@@ -109,7 +109,7 @@ object DungeonLividFinder {
         lividTextureToColor.clear()
         val data = event.getConstant<LividSolverJson>("dungeons/LividSolver")
         val names = mutableMapOf<String, LorenzColor>()
-        for ((color, lividInfo) in data.livids) {
+        for ([color, lividInfo] in data.livids) {
             val colorCode = color.getOrNull(1) ?: continue
             val repoColor = LorenzColor.entries.firstOrNull { it.chatColorCode == colorCode } ?: continue
             lividTextureToColor[lividInfo.skin] = repoColor
@@ -121,7 +121,7 @@ object DungeonLividFinder {
     }
 
     @HandleEvent
-    fun onSecondPassed() {
+    private fun onSecondPassed() {
         if (!config.enabled.get()) return
         if (!inLividBossRoom()) return
         if (color == null) return

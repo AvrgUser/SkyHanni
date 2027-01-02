@@ -276,7 +276,7 @@ object ForagingBeaconSolver {
     private fun SafeItemStack.isPaused(): Boolean = this.`is`(ColoredBlockCompat.RED.clayBlock.asItem())
 
     @HandleEvent
-    fun onTick() {
+    private fun onTick() {
         if (!debugConfig.moongladeBeacon || nextDevUpdate.isInFuture()) return
         display = drawDisplay()
         nextDevUpdate = SimpleTimeMark.now() + 100.milliseconds
@@ -314,7 +314,7 @@ object ForagingBeaconSolver {
     private var currentServerTicks = 0
 
     @HandleEvent(onlyOnIslandTypeTag = [IslandTypeTag.FORAGING_CUSTOM_TREES])
-    fun onServerTick() {
+    private fun onServerTick() {
         if (!colorMinigameInventory.isInside()) return
         currentServerTicks++
     }
@@ -508,7 +508,7 @@ object ForagingBeaconSolver {
 
         private fun readColorFromSlot(slot: Slot): Boolean {
             val target = BeaconSlotRange.getByIndexOrNull(slot.containerSlot)?.target ?: return false
-            return slot.performColorApplicableSet { (tuningData, color) ->
+            return slot.performColorApplicableSet { [tuningData, color] ->
                 tuningData.colorPair[target] = color
             }
         }

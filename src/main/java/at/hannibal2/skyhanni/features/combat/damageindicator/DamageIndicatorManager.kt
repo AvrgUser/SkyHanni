@@ -148,13 +148,6 @@ object DamageIndicatorManager {
         data.removeIf { it.value.bossType == type }
     }
 
-    @HandleEvent(onlyOnSkyblock = true)
-    private fun onServerTick() {
-        data.forEach {
-            it.value.serverTicksAlive++
-        }
-    }
-
     @HandleEvent
     private fun onWorldChange() {
         mobFinder = MobFinder()
@@ -424,7 +417,7 @@ object DamageIndicatorManager {
         data.values.forEach(::update)
         // TODO config to define between 100ms and 5 sec
         // TODO fix bug that the time is always 100 ms, even when the config is enabled?
-        data.removeIf { (_, value) ->
+        data.removeIf { [_, value] ->
             val noDeathDisplay = noDeathDisplay(value.bossType)
             val waitForRemoval = if (value.dead && !noDeathDisplay) 4.seconds else 100.milliseconds
             (SimpleTimeMark.now() > value.timeLastTick + waitForRemoval) || (value.dead && noDeathDisplay)
