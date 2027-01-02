@@ -1,6 +1,5 @@
 package at.hannibal2.skyhanni.features.garden.visitor
 
-import at.hannibal2.skyhanni.api.NpcApi
 import at.hannibal2.skyhanni.api.event.HandleEvent
 import at.hannibal2.skyhanni.config.features.garden.visitor.VisitorConfig.VisitorBlockBehaviour
 import at.hannibal2.skyhanni.data.IslandType
@@ -69,14 +68,7 @@ object HighlightVisitorsOutsideOfGarden {
         val island = SkyBlockUtils.currentIsland
         val possibleVisitors = visitorJson[island] ?: return false
         val skinOrType = getSkinOrTypeFor(entity)
-        val entityPosition = entity.blockPosition().toLorenzVec()
-
-        return possibleVisitors.any { [name, visitor] ->
-            val position = NpcApi.getNpcLocation(island, name)
-
-            (position == null || position.distance(entityPosition) < 3) &&
-                visitor.skinOrType == skinOrType
-        }
+        return possibleVisitors.values.any { visitor -> visitor.skinOrType == skinOrType }
     }
 
     // TODO: optimize to not get entities every second
