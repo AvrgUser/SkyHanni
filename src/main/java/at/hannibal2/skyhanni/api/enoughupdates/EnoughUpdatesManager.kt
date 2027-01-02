@@ -256,7 +256,7 @@ object EnoughUpdatesManager {
         fileSystem: RepoFileSystem,
         worldDataVersion: Int,
     ) {
-        (val version, val path) = selectNeuItemOverlayCandidate(candidates, worldDataVersion) ?: return
+        val (version, path) = selectNeuItemOverlayCandidate(candidates, worldDataVersion) ?: return
         runCatching {
             val snbt = fileSystem.readText(path)
             val overlay = parseNeuItemOverlay(snbt, path)
