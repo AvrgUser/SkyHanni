@@ -18,10 +18,12 @@ import at.hannibal2.skyhanni.events.RepositoryReloadEvent
 import at.hannibal2.skyhanni.events.SkyHanniTickEvent
 import at.hannibal2.skyhanni.events.entity.generic.EntityMoveEvent
 import at.hannibal2.skyhanni.events.minecraft.SkyHanniRenderWorldEvent
+import at.hannibal2.skyhanni.features.misc.pathfind.CrossIslandNavigation
 import at.hannibal2.skyhanni.features.misc.pathfind.IslandAreaBackend
 import at.hannibal2.skyhanni.features.misc.pathfind.IslandAreaFeatures
 import at.hannibal2.skyhanni.features.misc.pathfind.NavigateAllApi
 import at.hannibal2.skyhanni.features.misc.pathfind.NavigationFeedback
+import at.hannibal2.skyhanni.features.misc.pathfind.NavigationGraphIndex
 import at.hannibal2.skyhanni.skyhannimodule.SkyHanniModule
 import at.hannibal2.skyhanni.test.command.ErrorManager
 import at.hannibal2.skyhanni.utils.ChatUtils
@@ -110,6 +112,8 @@ object IslandGraphs {
 
     var currentIslandGraph: Graph? = null
         private set
+    var currentGraphSourceName: String? = null
+        private set
     var lastLoadedIslandType = "nothing"
     private var lastLoadedTime = SimpleTimeMark.farPast()
 
@@ -128,6 +132,8 @@ object IslandGraphs {
         val graph = currentIslandGraph ?: return
         graph.forEach { it.enabled = true }
     }
+
+    fun isGraphIgnored(island: IslandType): Boolean = island in ignoredIslandTypes
 
     var closestNode: GraphNode? = null
         private set
@@ -192,6 +198,7 @@ object IslandGraphs {
     @HandleEvent
     private fun onWorldChange() {
         currentIslandGraph = null
+        currentGraphSourceName = null
         if (currentTarget != null) {
             NavigationFeedback.sendPathFindMessage("§e[SkyHanni] Navigation stopped because of world switch!", force = true)
         }
@@ -285,13 +292,14 @@ object IslandGraphs {
         lastLoadedTime = SimpleTimeMark.now()
         CoroutineSettings("load island graph data for $islandName", withIOContext = true).launchCoroutine {
             try {
-                val graph = SkyHanniRepoManager.getRepoDataAsync<Graph>("constants/island_graphs", islandName, gson = Graph.gson)
+                val graph = NavigationGraphIndex.getGraph(islandName)
                 IslandAreaFeatures.display = null
                 DelayedRun.runNextTick {
-                    setNewGraph(graph)
+                    setNewGraph(graph, islandName)
                 }
             } catch (e: Error) {
                 currentIslandGraph = null
+                currentGraphSourceName = null
                 if (SkyBlockUtils.debug) {
                     ErrorManager.logErrorWithData(
                         e,
@@ -303,8 +311,9 @@ object IslandGraphs {
         }
     }
 
-    fun setNewGraph(graph: Graph) {
+    fun setNewGraph(graph: Graph, sourceName: String? = lastLoadedIslandType) {
         currentIslandGraph = graph
+        currentGraphSourceName = sourceName
         if (currentTarget != null) {
             DelayedRun.runDelayed(GRAPH_RELOAD_DELAY) {
                 processNavigation()
@@ -478,7 +487,8 @@ object IslandGraphs {
 
     fun manualCancel() {
         val hadOwnTarget = currentTarget != null
-        if (!hadOwnTarget && !NavigateAllApi.currentlyNavigating) {
+        val hadCrossIslandNavigation = CrossIslandNavigation.currentlyNavigating
+        if (!hadOwnTarget && !NavigateAllApi.currentlyNavigating && !hadCrossIslandNavigation) {
             ChatUtils.userError("No navigation is currently active.")
             return
         }
@@ -487,6 +497,7 @@ object IslandGraphs {
         NavigationFeedback.sendPathFindMessage("§e[SkyHanni] Navigation stopped!", force = true)
         stopNavigation()
         NavigateAllApi.handleStop()
+        CrossIslandNavigation.cancel()
         if (hadOwnTarget) onManualCancel()
     }
 

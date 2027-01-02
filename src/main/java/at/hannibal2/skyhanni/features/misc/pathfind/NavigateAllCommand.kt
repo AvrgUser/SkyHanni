@@ -1,20 +1,27 @@
 package at.hannibal2.skyhanni.features.misc.pathfind
 
+import at.hannibal2.skyhanni.SkyHanniMod.launch
 import at.hannibal2.skyhanni.api.event.HandleEvent
 import at.hannibal2.skyhanni.config.commands.CommandRegistrationEvent
 import at.hannibal2.skyhanni.config.commands.brigadier.BrigadierArguments
 import at.hannibal2.skyhanni.config.commands.brigadier.BrigadierUtils
 import at.hannibal2.skyhanni.data.IslandGraphs
-import at.hannibal2.skyhanni.data.model.graph.Graph
-import at.hannibal2.skyhanni.data.model.graph.GraphNode
 import at.hannibal2.skyhanni.data.model.graph.GraphNodeTag
+import at.hannibal2.skyhanni.data.repo.RepoError
+import at.hannibal2.skyhanni.features.misc.pathfind.CrossIslandNavigation.NavigationGroup
+import at.hannibal2.skyhanni.features.misc.pathfind.NavigationGraphIndex.IslandGraphData
 import at.hannibal2.skyhanni.skyhannimodule.SkyHanniModule
 import at.hannibal2.skyhanni.utils.ChatUtils
 import at.hannibal2.skyhanni.utils.LorenzColor
+import at.hannibal2.skyhanni.utils.SkyHanniLogger
 import at.hannibal2.skyhanni.utils.StringUtils
+import at.hannibal2.skyhanni.utils.coroutines.CoroutineSettings
+import kotlinx.coroutines.CancellationException
 
 @SkyHanniModule
 object NavigateAllCommand {
+
+    private val commandCoroutine = CoroutineSettings("shnavigateall command", withIOContext = true)
 
     private val allowedMultiNavigationTags = setOf(
         GraphNodeTag.HOPPITY,
@@ -37,56 +44,79 @@ object NavigateAllCommand {
         GraphNodeTag.FLOOR_DROPS,
     )
 
-    /**
-     * Navigate to all nodes that belong to the selected [GraphNodeTag] or ordered route
-     */
-    private fun startNavigation(input: String) {
-        val graph = IslandGraphs.currentIslandGraph ?: run {
-            ChatUtils.userError("Graph data for this island not loaded yet.")
-            return
-        }
-        val target = resolveTarget(input, graph) ?: run {
-            ChatUtils.userError("$input §cis invalid for navigation on this island!")
-            return
-        }
-
-        NavigateAllApi.navigateAll(
-            nodes = target.nodes,
-            targetName = target.targetName,
-            color = target.color.toColor(),
-            onFinish = {
-                ChatUtils.chat("Reached all ${StringUtils.pluralize(target.nodes.size, target.targetName, withNumber = true)}§e.")
-            },
-            continueNavigationCondition = NavigationCondition.None,
-            condition = { true },
-            optimizeRoute = target.optimizeRoute,
-        )
+    private data class NavigationTarget(
+        val groups: List<NavigationGroup>,
+        val targetName: String,
+        val color: LorenzColor,
+    ) {
+        val nodeCount get() = groups.sumOf { it.nodes.size }
     }
 
-    private fun resolveTarget(input: String, graph: Graph): NavigationTarget? {
-        getValidTags(graph)
-            .firstOrNull { it.cleanName.matchesArgument(input) }
-            ?.let { tag ->
-                return NavigationTarget(
-                    nodes = graph.getNodesWithTags(tag),
-                    targetName = tag.displayName,
-                    color = tag.color,
-                    optimizeRoute = true,
-                )
+    private fun startNavigation(input: String) {
+        commandCoroutine.launch {
+            val graphs = try {
+                NavigationGraphIndex.getAllGraphs()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RepoError) {
+                SkyHanniLogger.logger.error("Failed to load navigation graphs", e)
+                ChatUtils.userError("Navigation graph data is missing or invalid.")
+                return@launch
+            } catch (e: Exception) {
+                SkyHanniLogger.logger.error("Failed to load navigation graphs", e)
+                ChatUtils.userError("Could not load navigation locations.")
+                return@launch
+            }
+            val target = resolveTarget(input, graphs) ?: run {
+                ChatUtils.userError("$input §cis invalid for navigation.")
+                return@launch
             }
 
-        graph.getRoutes()
-            .firstOrNull { it.cleanName.matchesArgument(input) }
-            ?.let { route ->
-                return NavigationTarget(
-                    nodes = route.nodes,
-                    targetName = route.displayName,
-                    color = route.color,
-                    optimizeRoute = false,
-                )
-            }
+            CrossIslandNavigation.navigateAll(
+                groups = target.groups,
+                targetName = target.targetName,
+                color = target.color.toColor(),
+                onFinish = {
+                    ChatUtils.chat(
+                        "Reached all ${StringUtils.pluralize(
+                            target.nodeCount,
+                            target.targetName,
+                            withNumber = true,
+                        )}§e."
+                    )
+                },
+            )
+        }
+    }
 
-        return null
+    private fun resolveTarget(input: String, graphs: List<IslandGraphData>): NavigationTarget? {
+        val matchingTag = getValidTags(graphs).firstOrNull { it.cleanName.matchesArgument(input) }
+        if (matchingTag != null) {
+            val groups = graphs.mapNotNull { source ->
+                val nodes = source.graph
+                    .getNodesWithTags(matchingTag)
+                    .filter { it.enabled }
+                nodes.takeIf { it.isNotEmpty() }?.let {
+                    NavigationGroup(source.sourceName, source.island, it)
+                }
+            }
+            return NavigationTarget(groups, matchingTag.displayName, matchingTag.color)
+        }
+
+        val routes = graphs.flatMap { source ->
+            source.graph.getRoutes().mapNotNull { route ->
+                val nodes = route.nodes.filter { it.enabled }
+                if (!route.cleanName.matchesArgument(input) || nodes.isEmpty()) return@mapNotNull null
+                Triple(source, route, nodes)
+            }
+        }
+        if (routes.isEmpty()) return null
+
+        val groups = routes.map { route ->
+            NavigationGroup(route.first.sourceName, route.first.island, route.third)
+        }
+        val firstRoute = routes.first().second
+        return NavigationTarget(groups, firstRoute.displayName, firstRoute.color)
     }
 
     @HandleEvent
@@ -117,17 +147,15 @@ object NavigateAllCommand {
         }
     }
 
-    private fun getValidTags(graph: Graph): List<GraphNodeTag> {
-        val activeTags = graph.getActiveNodeTags()
-        return activeTags.filter { it in allowedMultiNavigationTags }
-    }
+    private fun getValidTags(graphs: List<IslandGraphData>): List<GraphNodeTag> =
+        graphs.flatMap { it.graph.getActiveNodeTags() }
+            .distinct()
+            .filter { it in allowedMultiNavigationTags }
 
     private fun getValidTargetNames(): List<String> {
-        val graph = IslandGraphs.currentIslandGraph ?: return emptyList()
-
-        val tags = getValidTags(graph).map { it.cleanName }
-        val routes = graph.getRoutes().map { it.cleanName }
-
+        val graphs = NavigationGraphIndex.getCachedGraphs()
+        val tags = getValidTags(graphs).map { it.cleanName }
+        val routes = graphs.flatMap { it.graph.getRoutes().map { route -> route.cleanName } }
         return (tags + routes).distinct()
     }
 
@@ -136,11 +164,4 @@ object NavigateAllCommand {
             input.trim().replace(" ", "_"),
             ignoreCase = true,
         )
-
-    private data class NavigationTarget(
-        val nodes: List<GraphNode>,
-        val targetName: String,
-        val color: LorenzColor,
-        val optimizeRoute: Boolean,
-    )
 }

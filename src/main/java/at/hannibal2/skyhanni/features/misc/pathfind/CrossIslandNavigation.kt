@@ -1,11 +1,9 @@
 package at.hannibal2.skyhanni.features.misc.pathfind
 
-import at.hannibal2.skyhanni.api.NpcApi
 import at.hannibal2.skyhanni.data.IslandGraphs
 import at.hannibal2.skyhanni.data.IslandGraphs.pathFind
 import at.hannibal2.skyhanni.data.IslandType
 import at.hannibal2.skyhanni.data.WarpApi
-import at.hannibal2.skyhanni.data.model.graph.Graph
 import at.hannibal2.skyhanni.data.model.graph.GraphNode
 import at.hannibal2.skyhanni.utils.ChatUtils
 import at.hannibal2.skyhanni.utils.LorenzColor
@@ -15,203 +13,192 @@ import java.awt.Color
 
 object CrossIslandNavigation {
 
+    data class NavigationGroup(
+        val sourceName: String,
+        val island: IslandType,
+        val nodes: List<GraphNode>,
+    )
+
     private val defaultColor get() = LorenzColor.DARK_PURPLE.toColor()
+    private var navigationSequence = 0
+    private var navigationActive = false
+
+    val currentlyNavigating get() = navigationActive
+
+    fun cancel(): Boolean {
+        val wasActive = navigationActive
+        navigationSequence++
+        navigationActive = false
+        WarpApi.cancelScheduledWarp()
+        return wasActive
+    }
 
     /**
-     * Navigate to a position on a specific island.
-     *
-     * Automatically warps to the island if necessary.
+     * Navigate to a position on a specific island, offering a warp when needed.
      */
     fun navigateTo(
         island: IslandType,
         position: LorenzVec,
         label: String = "Target",
         nodeName: String? = null,
+        sourceName: String? = null,
         color: Color = defaultColor,
         condition: () -> Boolean = { true },
         onFinish: () -> Unit = {},
     ) {
-        if (SkyBlockUtils.currentIsland == island) {
-            startNavigation(
-                position = position,
-                label = label,
-                nodeName = nodeName,
-                color = color,
-                condition = condition,
-                onFinish = onFinish,
-            )
+        cancel()
+        val sequence = ++navigationSequence
+        navigationActive = true
+        if (!needsWarp(island, sourceName)) {
+            startNavigation(sequence, position, label, nodeName, sourceName, color, condition, onFinish)
             return
         }
 
-        WarpApi.sendWarpMessage(
+        val warpOffered = WarpApi.sendWarpMessage(
             position = position,
             island = island,
-            shouldRetry = true,
             onWarp = {
-                startNavigation(
-                    position = position,
-                    label = label,
-                    nodeName = nodeName,
-                    color = color,
-                    condition = condition,
-                    onFinish = onFinish,
-                )
+                if (sequence == navigationSequence) {
+                    startNavigation(sequence, position, label, nodeName, sourceName, color, condition, onFinish)
+                }
             },
             onFail = {
-                ChatUtils.chat(
-                    "§7Could not find a working warp to §a${island.displayName}§7."
-                )
+                if (sequence == navigationSequence) {
+                    navigationActive = false
+                    ChatUtils.chat("§7Could not find a working warp to §a${island.displayName}§7.")
+                }
             },
         )
+        if (warpOffered) sendCancelMessage()
     }
 
     /**
-     * Navigate to multiple positions on a specific island.
-     *
-     * Warps only once, then navigates through all targets.
+     * Navigate through each island's route in sequence, warping between islands.
      */
     fun navigateAll(
-        island: IslandType,
-        positions: List<LorenzVec>,
-        targetName: String = "Target",
+        groups: List<NavigationGroup>,
+        targetName: String,
         color: Color = defaultColor,
-        condition: () -> Boolean = { true },
         onFinish: () -> Unit = {},
     ) {
-        if (positions.isEmpty()) {
+        cancel()
+        if (groups.isEmpty() || groups.all { it.nodes.isEmpty() }) {
             ChatUtils.userError("There are no navigation targets.")
             return
         }
 
-        fun start() {
-            val graph = IslandGraphs.currentIslandGraph ?: return
-            val nodes = positions.map { position ->
-                graph.getNearestNode(position)
+        val sequence = navigationSequence
+        navigationActive = true
+        val route = groups
+            .filter { it.nodes.isNotEmpty() }
+            .sortedBy {
+                when {
+                    it.island != SkyBlockUtils.currentIsland -> 2
+                    it.sourceName == IslandGraphs.currentGraphSourceName -> 0
+                    else -> 1
+                }
             }
 
-            NavigateAllApi.navigateAll(
-                nodes,
-                targetName = targetName,
-                color = color,
-                onFinish = onFinish,
-                continueNavigationCondition = None,
-                condition = condition,
-            )
-        }
+        fun startGroup(index: Int) {
+            if (sequence != navigationSequence) return
+            val group = route.getOrNull(index) ?: run {
+                onFinish()
+                cancel()
+                return
+            }
 
-        if (SkyBlockUtils.currentIsland == island) {
-            start()
-            return
-        }
+            val onIslandReady = {
+                if (sequence == navigationSequence) {
+                    if (group.sourceName != IslandGraphs.currentGraphSourceName) {
+                        ChatUtils.userError("Could not load navigation graph for ${group.sourceName}.")
+                        cancel()
+                    } else {
+                        NavigateAllApi.navigateAll(
+                            nodes = group.nodes,
+                            targetName = targetName,
+                            color = color,
+                            onFinish = { startGroup(index + 1) },
+                            continueNavigationCondition = NavigationCondition.None,
+                            condition = { true },
+                        )
+                    }
+                }
+            }
 
-        WarpApi.sendWarpMessage(
-            position = positions.first(),
-            island = island,
-            shouldRetry = true,
-            onWarp = ::start,
-            onFail = {
-                ChatUtils.chat(
-                    "§7Could not find a working warp to §a${island.displayName}§7."
+            if (!needsWarp(group.island, group.sourceName)) {
+                onIslandReady()
+            } else {
+                val warpOffered = WarpApi.sendWarpMessage(
+                    position = group.nodes.first().position,
+                    island = group.island,
+                    onWarp = onIslandReady,
+                    onFail = {
+                        if (sequence == navigationSequence) {
+                            ChatUtils.chat("§7Could not find a working warp to §a${group.island.displayName}§7.")
+                            cancel()
+                        }
+                    },
                 )
-            },
-        )
+                if (warpOffered) sendCancelMessage()
+            }
+        }
+
+        startGroup(0)
     }
 
-    /**
-     * Navigate to an NPC using its name.
-     *
-     * Prefers an NPC on the current island.
-     * If the NPC exists on multiple other islands, asks the user to
-     * specify an island instead.
-     */
-    fun navigateToNpc(
-        name: String,
-        color: Color = defaultColor,
-    ) {
-        val matches = NpcApi.getAllNpcs()
-            .flatMap { [island, npcs] ->
-                npcs.entries
-                    .filter { [npcName, _] ->
-                        npcName.equals(name, ignoreCase = true)
-                    }
-                    .map { [npcName, position] ->
-                        Triple(island, npcName, position)
-                    }
-            }
+    private fun needsWarp(island: IslandType, sourceName: String?): Boolean =
+        SkyBlockUtils.currentIsland != island ||
+            (sourceName != null && sourceName != IslandGraphs.currentGraphSourceName)
 
-        if (matches.isEmpty()) {
-            ChatUtils.userError("NPC §a'$name' §ccould not be found.")
-            return
-        }
-
-        val currentIslandMatch = matches.firstOrNull {
-            it.first == SkyBlockUtils.currentIsland
-        }
-
-        val match = currentIslandMatch ?: matches.singleOrNull()
-
-        if (match == null) {
-            val islands = matches
-                .map { it.first.displayName }
-                .distinct()
-
-            ChatUtils.userError(
-                "NPC §a'$name' §cexists on multiple islands: " +
-                    islands.joinToString(", ") +
-                    ". Please specify an island."
-            )
-            return
-        }
-
-        val [island, npcName, position] = match
-
-        navigateTo(
-            island = island,
-            position = position,
-            label = npcName,
-            nodeName = npcName,
-            color = color,
+    private fun sendCancelMessage() {
+        ChatUtils.clickableChat(
+            "§7Click §e§lHERE§r §7to stop navigating.",
+            onClick = { IslandGraphs.manualCancel() },
+            hover = "§eClick to stop navigation.",
+            oneTimeClick = true,
+            replaceSameMessage = true,
         )
     }
 
     private fun startNavigation(
+        sequence: Int,
         position: LorenzVec,
         label: String,
         nodeName: String?,
+        sourceName: String?,
         color: Color,
         condition: () -> Boolean,
         onFinish: () -> Unit,
     ) {
-        val graph = IslandGraphs.currentIslandGraph ?: return
-        val npcNodes = graph.getNodesWithTags(NPC)
-
-        val node = getClosestNode(
-            graph = graph,
-            candidateNodes = npcNodes,
-            position = position,
-            nodeName = nodeName,
-        )
+        val graph = IslandGraphs.currentIslandGraph ?: run {
+            navigationActive = false
+            return
+        }
+        if (sourceName != null && sourceName != IslandGraphs.currentGraphSourceName) {
+            navigationActive = false
+            ChatUtils.userError("Could not load navigation graph for $sourceName.")
+            return
+        }
+        val navigationNodes = graph.filter { node ->
+            node.tags.any { it in NavigationHelper.allowedSingleNavigationTags }
+        }
+        val namedNode = nodeName?.let { name ->
+            navigationNodes
+                .filter { it.name.equals(name, ignoreCase = true) }
+                .minByOrNull { it.position.distanceSq(position) }
+        }
+        val node = namedNode ?: graph.getNearestNode(position)
 
         node.pathFind(
             label = label,
             color = color,
             condition = condition,
-            onFound = onFinish,
+            onFound = {
+                if (sequence == navigationSequence) {
+                    navigationActive = false
+                    onFinish()
+                }
+            },
         )
-    }
-
-    private fun getClosestNode(
-        graph: Graph,
-        candidateNodes: List<GraphNode>,
-        position: LorenzVec,
-        nodeName: String?,
-    ): GraphNode {
-        val namedNode = nodeName?.let { name ->
-            candidateNodes
-                .filter { it.name.equals(name, ignoreCase = true) }
-                .minByOrNull { it.position.distanceSq(position) }
-        }
-
-        return namedNode ?: graph.getNearestNode(position)
     }
 }

@@ -6,10 +6,8 @@ import at.hannibal2.skyhanni.config.ConfigUpdaterMigrator
 import at.hannibal2.skyhanni.config.commands.CommandCategory
 import at.hannibal2.skyhanni.config.commands.CommandRegistrationEvent
 import at.hannibal2.skyhanni.data.IslandType
-import at.hannibal2.skyhanni.data.jsonobjects.repo.WarpLocationData
-import at.hannibal2.skyhanni.data.jsonobjects.repo.WarpsJson
+import at.hannibal2.skyhanni.data.WarpApi
 import at.hannibal2.skyhanni.events.DebugDataCollectEvent
-import at.hannibal2.skyhanni.events.RepositoryReloadEvent
 import at.hannibal2.skyhanni.events.chat.SkyHanniChatEvent
 import at.hannibal2.skyhanni.events.minecraft.KeyPressEvent
 import at.hannibal2.skyhanni.skyhannimodule.SkyHanniModule
@@ -209,14 +207,6 @@ object BurrowWarpHelper {
         }
     }
 
-    var warpLocationData: Map<String, WarpLocationData>? = null
-
-    @HandleEvent
-    fun onRepoReload(event: RepositoryReloadEvent) {
-        val constant = event.getConstant<WarpsJson>("Warps")
-        warpLocationData = constant.warpLocation
-    }
-
     enum class WarpPoint(
         var unlocked: Boolean = true,
     ) {
@@ -231,51 +221,19 @@ object BurrowWarpHelper {
         ;
 
         val displayName: String
-            get() {
-                val locationData = warpLocationData ?: ErrorManager.skyHanniError("repo invalid for diana warp")
-                for (entry in locationData) {
-                    if (entry.key.equals(this.name, true)) {
-                        return entry.value.displayName
-                    }
-                }
-                ErrorManager.skyHanniError("repo invalid for diana warp")
-            }
+            get() = warpData.displayName
 
-        val location: LorenzVec
-            get() {
-                val locationData = warpLocationData ?: ErrorManager.skyHanniError("repo invalid for diana warp")
-                for (entry in locationData) {
-                    if (entry.key.equals(this.name, true)) {
-                        return LorenzVec(entry.value.x, entry.value.y, entry.value.z)
-                    }
-                }
-                ErrorManager.skyHanniError("repo invalid for diana warp")
-            }
+        val location: LorenzVec get() = warpData.position
 
-        private val extraBlocks: Int
-            get() {
-                val locationData = warpLocationData ?: ErrorManager.skyHanniError("repo invalid for diana warp")
-                for (entry in locationData) {
-                    if (entry.key.equals(this.name, true)) {
-                        return entry.value.extraDianaWarpBlocks
-                    }
-                }
-                ErrorManager.skyHanniError("repo invalid for diana warp")
-            }
+        private val extraBlocks: Int get() = warpData.extraWarpBlocks
 
-        val command: String
-            get() {
-                val locationData = warpLocationData ?: ErrorManager.skyHanniError("repo invalid for diana warp")
-                for ([warpName, warpData] in locationData) {
-                    if (warpName.equals(this.name, true)) {
-                        return warpData.commands?.firstOrNull() ?: this.name.lowercase()
-                    }
-                }
-                ErrorManager.skyHanniError("repo invalid for diana warp")
-            }
+        val command: String get() = warpData.command
 
         fun distance(other: LorenzVec): Double = other.distance(location) + extraBlocks
 
         fun ignored(): Boolean = config.ignoredWarpsList.contains(this)
+
+        private val warpData
+            get() = WarpApi.getWarp(name) ?: ErrorManager.skyHanniError("repo invalid for diana warp")
     }
 }

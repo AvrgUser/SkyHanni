@@ -1,11 +1,12 @@
 package at.hannibal2.skyhanni.test
 
 import at.hannibal2.skyhanni.SkyHanniMod.launchCoroutine
-import at.hannibal2.skyhanni.api.NpcApi
 import at.hannibal2.skyhanni.api.event.HandleEvent
 import at.hannibal2.skyhanni.config.commands.CommandCategory
 import at.hannibal2.skyhanni.config.commands.CommandRegistrationEvent
 import at.hannibal2.skyhanni.data.IslandType
+import at.hannibal2.skyhanni.features.misc.pathfind.NavigationGraphIndex
+import at.hannibal2.skyhanni.features.misc.pathfind.NavigationGraphIndex.NpcLocation
 import at.hannibal2.skyhanni.skyhannimodule.SkyHanniModule
 import at.hannibal2.skyhanni.utils.ChatUtils
 import at.hannibal2.skyhanni.utils.LorenzVec
@@ -28,7 +29,7 @@ object WikiNpcComparator {
                 CoroutineSettings("compare wiki npc data", withIOContext = true).launchCoroutine {
                     val result = mutableListOf<String>()
                     val wikiNpcs = customRules(loadWiki(result)) ?: return@launchCoroutine
-                    val shNpcs = NpcApi.getAllNpcs().takeIfNotEmpty() ?: return@launchCoroutine
+                    val shNpcs = NavigationGraphIndex.getAllNpcLocations().takeIfNotEmpty() ?: return@launchCoroutine
                     compare(result, shNpcs, wikiNpcs)
                 }
             }
@@ -73,17 +74,18 @@ object WikiNpcComparator {
 
     private fun compare(
         result: MutableList<String>,
-        shNpcs: Map<IslandType, Map<String, LorenzVec>>,
+        shNpcs: List<NpcLocation>,
         wikiNpcs: Map<IslandType, Map<String, LorenzVec>>,
     ) {
-        val allIslands = (shNpcs.keys + wikiNpcs.keys).sorted()
+        val allIslands = (shNpcs.map { it.island } + wikiNpcs.keys).distinct().sorted()
 
         var allFine = 0
         var issues = 0
         for (island in allIslands) {
-            val sh = shNpcs[island].orEmpty()
+            val sh = shNpcs.filter { it.island == island }
+            val shByName = sh.groupBy { it.name }
             val wiki = wikiNpcs[island].orEmpty()
-            val allNames = (sh.keys + wiki.keys).sorted()
+            val allNames = (shByName.keys + wiki.keys).sorted()
             val islandLines = mutableMapOf<String, List<String>>()
 
             val onlyInSh = mutableListOf<String>()
@@ -94,16 +96,20 @@ object WikiNpcComparator {
             islandLines["mismatch"] = mismatch
 
             for (name in allNames) {
-                val shPos = sh[name]
+                val shLocations = shByName[name].orEmpty()
                 val wikiPos = wiki[name]
 
                 when {
-                    shPos != null && wikiPos == null -> onlyInSh.add("$name: ${shPos.toChatFormat()}")
+                    shLocations.isNotEmpty() && wikiPos == null ->
+                        shLocations.forEach { location ->
+                            onlyInSh.add("$name (${location.graphName}): ${location.position.toChatFormat()}")
+                        }
 
-                    shPos == null && wikiPos != null -> onlyInWiki.add("$name: ${wikiPos.toChatFormat()}")
+                    shLocations.isEmpty() && wikiPos != null -> onlyInWiki.add("$name: ${wikiPos.toChatFormat()}")
 
-                    shPos != null && wikiPos != null -> {
-                        val dist = shPos.distance(wikiPos)
+                    shLocations.isNotEmpty() && wikiPos != null -> {
+                        val closest = shLocations.minBy { it.position.distanceSq(wikiPos) }
+                        val dist = closest.position.distance(wikiPos)
                         /*
                          * this cant be a precise check.
                          * the wiki uses the block location the npc stands on,
@@ -113,7 +119,7 @@ object WikiNpcComparator {
                         if (dist > 3.0) {
                             mismatch.add(
                                 "$name: ${dist.roundTo(1)} blocks away\n" +
-                                    "      sh: ${shPos.toChatFormat()}\n" +
+                                    "      sh: ${closest.position.toChatFormat()} (${closest.graphName})\n" +
                                     "      wiki: ${wikiPos.toChatFormat()}",
                             )
                         } else {

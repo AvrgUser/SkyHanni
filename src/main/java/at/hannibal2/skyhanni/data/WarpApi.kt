@@ -37,6 +37,7 @@ object WarpApi {
         val displayName: String,
         val island: IslandType,
         val position: LorenzVec,
+        val extraWarpBlocks: Int,
         val commands: List<String>,
     ) {
         val command: String get() = commands.first()
@@ -47,10 +48,8 @@ object WarpApi {
     private data class ScheduledWarp(
         val position: LorenzVec,
         val island: IslandType,
-        val shouldRetry: Boolean,
         val onWarp: () -> Unit,
         val onFail: () -> Unit,
-        val onWarpFail: (WarpLocation, () -> Unit) -> Unit,
         var warp: WarpLocation,
     )
     private var scheduledWarp: ScheduledWarp? = null
@@ -82,6 +81,7 @@ object WarpApi {
                 displayName = warp.displayName,
                 island = warp.island,
                 position = LorenzVec(warp.x, warp.y, warp.z),
+                extraWarpBlocks = warp.extraWarpBlocks,
                 commands = commands,
             )
         }.groupBy { it.island }
@@ -112,11 +112,7 @@ object WarpApi {
         val scheduled = scheduledWarp ?: return
         if (scheduled.warp != warp) return
 
-        val nextWarp = if (scheduled.shouldRetry) {
-            getNearestWarp(scheduled.position, scheduled.island)
-        } else {
-            null
-        }
+        val nextWarp = getNearestWarp(scheduled.position, scheduled.island)
 
         if (nextWarp == null) {
             scheduled.onFail()
@@ -126,7 +122,7 @@ object WarpApi {
 
         scheduledWarp = null
 
-        scheduled.onWarpFail(nextWarp) {
+        warpFailHandler(nextWarp) {
             val newScheduledWarp = scheduled.copy(warp = nextWarp)
             scheduledWarp = newScheduledWarp
             pendingWarp = newScheduledWarp.warp
@@ -160,14 +156,12 @@ object WarpApi {
     fun sendWarpMessage(
         position: LorenzVec,
         island: IslandType = SkyBlockUtils.currentIsland,
-        shouldRetry: Boolean = true,
         onWarp: () -> Unit = {},
-        onWarpFail: (WarpLocation, () -> Unit) -> Unit = ::defaultWarpFailHandler,
         onFail: () -> Unit = {},
-    ) {
+    ): Boolean {
         val warp = getNearestWarp(position, island) ?: run {
             onFail()
-            return
+            return false
         }
 
         ChatUtils.clickableChat(
@@ -176,18 +170,23 @@ object WarpApi {
                 scheduledWarp = ScheduledWarp(
                     position = position,
                     island = island,
-                    shouldRetry = shouldRetry,
                     onWarp = onWarp,
                     onFail = onFail,
-                    onWarpFail = onWarpFail,
                     warp = warp,
                 )
                 HypixelCommands.warp(warp.command)
             },
         )
+        return true
     }
 
-    fun defaultWarpFailHandler(
+    fun cancelScheduledWarp() {
+        val warp = scheduledWarp?.warp ?: return
+        scheduledWarp = null
+        if (pendingWarp == warp) pendingWarp = null
+    }
+
+    fun warpFailHandler(
         nextWarp: WarpLocation,
         retry: () -> Unit,
     ) {
@@ -205,6 +204,9 @@ object WarpApi {
             ?.filterNot { it.identifier in failedWarps }
             ?.minByOrNull { it.position.distanceSq(position) }
     }
+
+    fun getWarp(identifier: String): WarpLocation? =
+        warps.values.flatten().firstOrNull { it.identifier.equals(identifier, ignoreCase = true) }
 
     private fun reset() {
         scheduledWarp = null

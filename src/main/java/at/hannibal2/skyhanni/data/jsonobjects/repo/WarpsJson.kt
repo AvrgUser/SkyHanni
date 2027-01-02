@@ -19,6 +19,6 @@ data class WarpLocationData(
     @Expose val x: Double,
     @Expose val y: Double,
     @Expose val z: Double,
-    @Expose @SerializedName("extra_diana_warp_blocks") val extraDianaWarpBlocks: Int = 0,
+    @Expose @SerializedName("extra_diana_warp_blocks") val extraWarpBlocks: Int = 0,
     @Expose val commands: List<String>? = null,
 )

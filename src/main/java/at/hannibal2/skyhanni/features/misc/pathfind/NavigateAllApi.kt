@@ -195,8 +195,9 @@ object NavigateAllApi {
         waitingOnCondition = false
 
         val target = currentTarget ?: run {
-            onFinish()
+            val finish = onFinish
             resetState()
+            finish()
             return
         }
 
