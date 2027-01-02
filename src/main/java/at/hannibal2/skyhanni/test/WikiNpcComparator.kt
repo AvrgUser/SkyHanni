@@ -11,6 +11,7 @@ import at.hannibal2.skyhanni.utils.ChatUtils
 import at.hannibal2.skyhanni.utils.LorenzVec
 import at.hannibal2.skyhanni.utils.NumberUtil.roundTo
 import at.hannibal2.skyhanni.utils.OSUtils
+import at.hannibal2.skyhanni.utils.SkyHanniLogger
 import at.hannibal2.skyhanni.utils.collection.CollectionUtils.removeIf
 import at.hannibal2.skyhanni.utils.collection.CollectionUtils.takeIfNotEmpty
 import at.hannibal2.skyhanni.utils.coroutines.CoroutineSettings
@@ -24,7 +25,7 @@ object WikiNpcComparator {
             description = "Compare NPC locations from wiki (clipboard) with SkyHanni graph data."
             category = CommandCategory.DEVELOPER_TEST
             legacyCallbackArgs {
-                CoroutineSettings("compare wiki npc data").launchCoroutine {
+                CoroutineSettings("compare wiki npc data", withIOContext = true).launchCoroutine {
                     val result = mutableListOf<String>()
                     val wikiNpcs = customRules(loadWiki(result)) ?: return@launchCoroutine
                     val shNpcs = NpcApi.getAllNpcs().takeIfNotEmpty() ?: return@launchCoroutine
@@ -135,7 +136,7 @@ object WikiNpcComparator {
                 }
             }
         }
-        result.forEach { println(it) }
+        SkyHanniLogger.logger.info(result.joinToString("\n"))
         val total = allFine + issues
         val percentageIdentical = (allFine.toDouble() / total) / 100
         ChatUtils.clickableChat(
