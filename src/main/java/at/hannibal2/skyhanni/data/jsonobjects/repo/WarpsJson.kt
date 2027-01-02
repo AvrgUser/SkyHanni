@@ -7,7 +7,10 @@ import com.google.gson.annotations.SerializedName
 data class WarpsJson(
     @Expose @SerializedName(value = "warp_location", alternate = ["warpLocation"]) val warpLocation: Map<String, WarpLocationData>,
 ) {
-    val warpCommands: List<String> get() = warpLocation.values.mapNotNull { it.commands }.flatten()
+    val warpCommands: List<String>
+        get() = warpLocation.flatMap { [name, warp] ->
+            warp.commands.orEmpty().ifEmpty { listOf(name.lowercase()) }
+        }
 }
 
 data class WarpLocationData(
