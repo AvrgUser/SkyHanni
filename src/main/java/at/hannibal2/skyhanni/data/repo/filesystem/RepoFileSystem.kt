@@ -33,6 +33,13 @@ class RepoFileSystem(private val logger: RepoLogger) {
     private fun pathDiagnostics(path: String) =
         "path='$path', inMemory=${storage.containsKey(path)}, totalEntries=${storage.size}"
 
+    fun listDirectories(path: String): List<String> = buildList {
+        val prefix = if (path.isEmpty() || path.endsWith("/")) path else "$path/"
+        storage.keys.filter { it.startsWith(prefix) }.map { key ->
+            key.substring(prefix.length).substringBefore('/')
+        }.filterNot { it.isEmpty() }.distinct().let(::addAll)
+    }
+
     fun listFiles(path: String, extension: String): List<String> = buildList {
         val prefix = if (path.isEmpty() || path.endsWith("/")) path else "$path/"
         val fileType = ".$extension"
@@ -44,6 +51,8 @@ class RepoFileSystem(private val logger: RepoLogger) {
     }
 
     fun readJson(path: String): JsonElement = parseJson(path, storage[path] ?: throw FileNotFoundException(path))
+
+    fun readText(path: String): String = storage[path]?.toString(Charsets.UTF_8) ?: throw FileNotFoundException(path)
 
     internal fun File.readJsonFromSource(path: String): JsonElement? {
         val bytes = if (isFile) readTgzEntry(path) else resolve(path).takeIf { it.isFile }?.readBytes()
