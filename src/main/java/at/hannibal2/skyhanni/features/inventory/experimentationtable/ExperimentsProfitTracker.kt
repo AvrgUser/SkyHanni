@@ -96,7 +96,7 @@ object ExperimentsProfitTracker {
         }
     }
 
-    @HandleEvent(onlyOnIslandTypeTag = [HAS_EXPERIMENT_TABLE])
+    @HandleEvent(onlyOnIsland = PRIVATE_ISLAND)
     private fun onTableTaskCompleted(event: TableTaskCompletedEvent) {
         tracker.modify {
             if (event.type == ExperimentationTableApi.ExperimentationTaskType.SUPERPAIRS) {
