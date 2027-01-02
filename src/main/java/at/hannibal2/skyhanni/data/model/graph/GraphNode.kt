@@ -17,6 +17,7 @@ class GraphNode(
     val extraWeight: Int = 0,
     val route: String? = null,
     val routeIndex: Int? = null,
+    initiallyEnabled: Boolean = true,
 ) : GraphUtils.GenericNode {
 
     val cleanName: String?
@@ -26,7 +27,8 @@ class GraphNode(
         tagNames.mapNotNull { GraphNodeTag.byId(it) }
     }
 
-    var enabled = true
+    @Volatile
+    var enabled = initiallyEnabled
         set(value) {
             if (value != field) GraphEditor.flagDisabledDirty()
             field = value

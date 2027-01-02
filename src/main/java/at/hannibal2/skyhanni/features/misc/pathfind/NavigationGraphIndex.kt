@@ -5,11 +5,11 @@ import at.hannibal2.skyhanni.data.IslandGraphs
 import at.hannibal2.skyhanni.data.IslandType
 import at.hannibal2.skyhanni.data.IslandTypeTag
 import at.hannibal2.skyhanni.data.model.graph.Graph
+import at.hannibal2.skyhanni.data.model.graph.GraphNode
 import at.hannibal2.skyhanni.data.model.graph.GraphNodeTag
 import at.hannibal2.skyhanni.data.repo.SkyHanniRepoManager
 import at.hannibal2.skyhanni.skyhannimodule.SkyHanniModule
 import at.hannibal2.skyhanni.utils.LorenzVec
-import at.hannibal2.skyhanni.utils.SkyBlockUtils
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -84,18 +84,38 @@ object NavigationGraphIndex {
         }
 
     private fun List<IslandGraphData>.withCurrentGraph(): List<IslandGraphData> {
-        val currentGraph = IslandGraphs.currentIslandGraph ?: return this
-        val currentSource = IslandGraphs.currentGraphSourceName ?: return this
+        val currentState = IslandGraphs.currentGraphSnapshot ?: return this
+        val currentSource = currentState.sourceName ?: return this
+        val currentGraph = currentState.graph.snapshot()
         val replaced = map { graph ->
-            if (graph.sourceName == currentSource && graph.island == SkyBlockUtils.currentIsland) {
+            if (graph.sourceName == currentSource && graph.island == currentState.island) {
                 graph.copy(graph = currentGraph)
             } else {
                 graph
             }
         }
         return replaced.takeIf {
-            it.any { graph -> graph.sourceName == currentSource && graph.island == SkyBlockUtils.currentIsland }
-        } ?: replaced + IslandGraphData(currentSource, SkyBlockUtils.currentIsland, currentGraph)
+            it.any { graph -> graph.sourceName == currentSource && graph.island == currentState.island }
+        } ?: (replaced + IslandGraphData(currentSource, currentState.island, currentGraph))
+    }
+
+    private fun Graph.snapshot(): Graph {
+        val copies = associateWith { node ->
+            GraphNode(
+                id = node.id,
+                position = node.position,
+                name = node.name,
+                tagNames = node.tagNames,
+                extraWeight = node.extraWeight,
+                route = node.route,
+                routeIndex = node.routeIndex,
+                initiallyEnabled = node.enabled,
+            )
+        }
+        copies.forEach { [source, copy] ->
+            copy.neighbors = source.neighbors.mapKeys { [neighbor, _] -> copies.getValue(neighbor) }
+        }
+        return Graph(map { copies.getValue(it) })
     }
 
     private suspend fun loadGraph(sourceName: String, generation: Int): Graph {

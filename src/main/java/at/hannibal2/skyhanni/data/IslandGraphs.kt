@@ -110,10 +110,18 @@ object IslandGraphs {
     private val GRAPH_RELOAD_DELAY = 500.milliseconds
     private val CLOSEST_NODE_CACHE_TTL = 1.seconds
 
-    var currentIslandGraph: Graph? = null
-        private set
-    var currentGraphSourceName: String? = null
-        private set
+    data class CurrentGraphState(
+        val graph: Graph,
+        val sourceName: String?,
+        val island: IslandType,
+    )
+
+    @Volatile
+    private var currentGraphState: CurrentGraphState? = null
+
+    val currentGraphSnapshot get() = currentGraphState
+    val currentIslandGraph get() = currentGraphState?.graph
+    val currentGraphSourceName get() = currentGraphState?.sourceName
     var lastLoadedIslandType = "nothing"
     private var lastLoadedTime = SimpleTimeMark.farPast()
 
@@ -135,6 +143,7 @@ object IslandGraphs {
 
     fun isGraphIgnored(island: IslandType): Boolean = island in ignoredIslandTypes
 
+    @Volatile
     var closestNode: GraphNode? = null
         private set
 
@@ -197,8 +206,7 @@ object IslandGraphs {
 
     @HandleEvent
     private fun onWorldChange() {
-        currentIslandGraph = null
-        currentGraphSourceName = null
+        currentGraphState = null
         if (currentTarget != null) {
             NavigationFeedback.sendPathFindMessage("§e[SkyHanni] Navigation stopped because of world switch!", force = true)
         }
@@ -298,8 +306,7 @@ object IslandGraphs {
                     setNewGraph(graph, islandName)
                 }
             } catch (e: Error) {
-                currentIslandGraph = null
-                currentGraphSourceName = null
+                currentGraphState = null
                 if (SkyBlockUtils.debug) {
                     ErrorManager.logErrorWithData(
                         e,
@@ -312,8 +319,7 @@ object IslandGraphs {
     }
 
     fun setNewGraph(graph: Graph, sourceName: String? = lastLoadedIslandType) {
-        currentIslandGraph = graph
-        currentGraphSourceName = sourceName
+        currentGraphState = CurrentGraphState(graph, sourceName, SkyBlockUtils.currentIsland)
         if (currentTarget != null) {
             DelayedRun.runDelayed(GRAPH_RELOAD_DELAY) {
                 processNavigation()

@@ -29,6 +29,7 @@ object CrossIslandNavigation {
         val wasActive = navigationActive
         navigationSequence++
         navigationActive = false
+        NavigateAllApi.handleStop()
         WarpApi.cancelScheduledWarp()
         return wasActive
     }
@@ -87,14 +88,16 @@ object CrossIslandNavigation {
             return
         }
 
-        val sequence = navigationSequence
+        val sequence = ++navigationSequence
         navigationActive = true
+        val currentState = IslandGraphs.currentGraphSnapshot
+        val currentIsland = currentState?.island ?: SkyBlockUtils.currentIsland
         val route = groups
             .filter { it.nodes.isNotEmpty() }
             .sortedBy {
                 when {
-                    it.island != SkyBlockUtils.currentIsland -> 2
-                    it.sourceName == IslandGraphs.currentGraphSourceName -> 0
+                    it.island != currentIsland -> 2
+                    it.sourceName == currentState?.sourceName -> 0
                     else -> 1
                 }
             }
@@ -109,7 +112,12 @@ object CrossIslandNavigation {
 
             val onIslandReady = {
                 if (sequence == navigationSequence) {
-                    if (group.sourceName != IslandGraphs.currentGraphSourceName) {
+                    val currentGraph = IslandGraphs.currentGraphSnapshot
+                    if (
+                        currentGraph == null ||
+                        group.sourceName != currentGraph.sourceName ||
+                        group.island != currentGraph.island
+                    ) {
                         ChatUtils.userError("Could not load navigation graph for ${group.sourceName}.")
                         cancel()
                     } else {
@@ -146,9 +154,12 @@ object CrossIslandNavigation {
         startGroup(0)
     }
 
-    private fun needsWarp(island: IslandType, sourceName: String?): Boolean =
-        SkyBlockUtils.currentIsland != island ||
-            (sourceName != null && sourceName != IslandGraphs.currentGraphSourceName)
+    private fun needsWarp(island: IslandType, sourceName: String?): Boolean {
+        val currentGraph = IslandGraphs.currentGraphSnapshot
+        val currentIsland = currentGraph?.island ?: SkyBlockUtils.currentIsland
+        return currentIsland != island ||
+            (sourceName != null && sourceName != currentGraph?.sourceName)
+    }
 
     private fun sendCancelMessage() {
         ChatUtils.clickableChat(
@@ -170,11 +181,12 @@ object CrossIslandNavigation {
         condition: () -> Boolean,
         onFinish: () -> Unit,
     ) {
-        val graph = IslandGraphs.currentIslandGraph ?: run {
+        val currentGraph = IslandGraphs.currentGraphSnapshot ?: run {
             navigationActive = false
             return
         }
-        if (sourceName != null && sourceName != IslandGraphs.currentGraphSourceName) {
+        val graph = currentGraph.graph
+        if (sourceName != null && sourceName != currentGraph.sourceName) {
             navigationActive = false
             ChatUtils.userError("Could not load navigation graph for $sourceName.")
             return

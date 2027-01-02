@@ -115,8 +115,14 @@ object NavigateAllCommand {
         val groups = routes.map { route ->
             NavigationGroup(route.first.sourceName, route.first.island, route.third)
         }
-        val firstRoute = routes.first().second
-        return NavigationTarget(groups, firstRoute.displayName, firstRoute.color)
+        val currentGraph = IslandGraphs.currentGraphSnapshot
+        val preferredRoute = routes.firstOrNull {
+            currentGraph != null &&
+                it.first.island == currentGraph.island &&
+                it.first.sourceName == currentGraph.sourceName
+        } ?: routes.first()
+        val route = preferredRoute.second
+        return NavigationTarget(groups, route.displayName, route.color)
     }
 
     @HandleEvent

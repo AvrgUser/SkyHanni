@@ -53,6 +53,8 @@ object NavigationHelper {
         val node: GraphNode,
         val tag: GraphNodeTag,
         val distance: Double?,
+        val isCurrentGraph: Boolean,
+        val isCurrentIsland: Boolean,
     ) {
         val cleanName get() = node.cleanName.orEmpty()
         val sourceDisplayName get() = if (graph.sourceName == "GLACITE_TUNNELS") {
@@ -61,7 +63,6 @@ object NavigationHelper {
             graph.island.displayName
         }
         val label get() = "$cleanName §7(${tag.displayName}§7, $sourceDisplayName§7)"
-        val isCurrentIsland get() = graph.island == SkyBlockUtils.currentIsland
     }
 
     private fun doCommandAsync(searchTerm: String, allowInstant: Boolean = true) {
@@ -175,7 +176,8 @@ object NavigationHelper {
         searchTerm: String,
         graphs: List<IslandGraphData>,
     ): List<NavigationLocation> {
-        val currentGraph = IslandGraphs.currentIslandGraph
+        val currentState = IslandGraphs.currentGraphSnapshot
+        val currentGraph = currentState?.graph
         val closestNode = IslandGraphs.closestNode
         val shortestDistances = if (currentGraph != null && closestNode != null) {
             GraphUtils.findAllShortestDistances(closestNode).distances
@@ -185,9 +187,10 @@ object NavigationHelper {
         val locations = mutableMapOf<String, NavigationLocation>()
 
         for (islandGraph in graphs) {
-            val isCurrentGraph = currentGraph != null &&
-                islandGraph.sourceName == IslandGraphs.currentGraphSourceName &&
-                islandGraph.island == SkyBlockUtils.currentIsland
+            val isCurrentGraph = currentState != null &&
+                islandGraph.sourceName == currentState.sourceName &&
+                islandGraph.island == currentState.island
+            val isCurrentIsland = islandGraph.island == (currentState?.island ?: SkyBlockUtils.currentIsland)
             val candidates = islandGraph.graph.asSequence()
                 .filter { it.enabled }
                 .mapNotNull { node ->
@@ -210,8 +213,12 @@ object NavigationHelper {
                     node = node,
                     tag = tags.first(),
                     distance = if (isCurrentGraph) shortestDistances[node] ?: 0.0 else null,
+                    isCurrentGraph = isCurrentGraph,
+                    isCurrentIsland = isCurrentIsland,
                 )
-                locations.putIfAbsent(location.label, location)
+                locations.merge(location.label, location) { existing, candidate ->
+                    if (candidate.isCurrentGraph) candidate else existing
+                }
             }
         }
 
@@ -221,10 +228,6 @@ object NavigationHelper {
                 .thenBy { it.label },
         )
     }
-
-    private val NavigationLocation.isCurrentGraph
-        get() = graph.sourceName == IslandGraphs.currentGraphSourceName &&
-            graph.island == SkyBlockUtils.currentIsland
 
     private fun startNavigation(location: NavigationLocation) {
         CrossIslandNavigation.navigateTo(
@@ -274,12 +277,13 @@ object NavigationHelper {
 
     private fun getNames(): List<String> {
         val graphs = NavigationGraphIndex.getCachedGraphs()
+        val currentState = IslandGraphs.currentGraphSnapshot
         return graphs.flatMap { graph ->
             graph.graph.asSequence()
                 .filter { node ->
                     node.enabled && node.isValidNavigationNode(
-                        graph.sourceName == IslandGraphs.currentGraphSourceName &&
-                            graph.island == SkyBlockUtils.currentIsland,
+                        graph.sourceName == currentState?.sourceName &&
+                            graph.island == currentState.island,
                     )
                 }
                 .mapNotNull { it.cleanName }
