@@ -170,7 +170,7 @@ abstract class AbstractRepoManager<E : AbstractRepoReloadEvent> {
         }
         event.registerBrigadier(statusCommand) {
             description = "Shows the status of the $commonName repo"
-            category = CommandCategory.USERS_BUG_FIX
+            category = USERS_BUG_FIX
             aliases = statusCommandAliases
             statusCoroutine.coroutineSimpleCallback {
                 if (repoMutex.isLocked) {
