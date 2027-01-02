@@ -122,8 +122,8 @@ object DiscordRPCManager {
     }
 
     @HandleEvent
-    fun onRepoReload(event: RepositoryReloadEvent) = repoReloadCoroutine.launch {
-        stackingEnchants = event.getConstantAsync<EnchantsJson>("Enchants").stacking
+    private fun onRepoReload(event: RepositoryReloadEvent) {
+        stackingEnchants = event.getConstant<EnchantsJson>("Enchants").stacking
     }
 
     @HandleEvent

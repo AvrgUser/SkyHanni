@@ -63,8 +63,8 @@ object GardenVisitorChat {
     private val repoReloadCoroutine = CoroutineSettings("allowed chat message visitors repo reload")
 
     @HandleEvent
-    fun onRepoReload(event: RepositoryReloadEvent) = repoReloadCoroutine.launch {
-        val data = event.getConstantAsync<GardenJson>("Garden")
+    fun onRepoReload(event: RepositoryReloadEvent) {
+        val data = event.getConstant<GardenJson>("Garden")
         allowedChatMessageVisitors = data.visitors.filterValues { visitorData -> visitorData.showChatMessage }.keys.toSet()
     }
 
