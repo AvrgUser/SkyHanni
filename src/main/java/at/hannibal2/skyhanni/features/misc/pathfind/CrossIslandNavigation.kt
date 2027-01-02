@@ -55,9 +55,10 @@ object CrossIslandNavigation {
             return
         }
 
-        val warpOffered = WarpApi.sendWarpMessage(
+        WarpApi.sendWarpMessage(
             position = position,
             island = island,
+            expectedGraphSourceName = sourceName,
             onWarp = {
                 if (sequence == navigationSequence) {
                     startNavigation(sequence, position, label, nodeName, sourceName, color, condition, onFinish)
@@ -70,7 +71,6 @@ object CrossIslandNavigation {
                 }
             },
         )
-        if (warpOffered) sendCancelMessage()
     }
 
     /**
@@ -139,6 +139,7 @@ object CrossIslandNavigation {
                 val warpOffered = WarpApi.sendWarpMessage(
                     position = group.nodes.first().position,
                     island = group.island,
+                    expectedGraphSourceName = group.sourceName,
                     onWarp = onIslandReady,
                     onFail = {
                         if (sequence == navigationSequence) {

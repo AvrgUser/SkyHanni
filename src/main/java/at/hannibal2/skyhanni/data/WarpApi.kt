@@ -48,6 +48,7 @@ object WarpApi {
     private data class ScheduledWarp(
         val position: LorenzVec,
         val island: IslandType,
+        val expectedGraphSourceName: String?,
         val onWarp: () -> Unit,
         val onFail: () -> Unit,
         var warp: WarpLocation,
@@ -59,14 +60,18 @@ object WarpApi {
     private fun onIslandGraphReload() {
         val warp = pendingWarp ?: return
         if (SkyBlockUtils.currentIsland != warp.island) return
+        val scheduled = scheduledWarp?.takeIf { it.warp == warp }
+        if (
+            scheduled?.expectedGraphSourceName != null &&
+            scheduled.expectedGraphSourceName != IslandGraphs.currentGraphSourceName
+        ) return
+
         failedWarps.remove(warp.identifier)
         pendingWarp = null
 
-        scheduledWarp?.let {
-            if (it.warp == warp) {
-                it.onWarp.invoke()
-                scheduledWarp = null
-            }
+        scheduled?.let {
+            it.onWarp.invoke()
+            scheduledWarp = null
         }
     }
 
@@ -156,6 +161,7 @@ object WarpApi {
     fun sendWarpMessage(
         position: LorenzVec,
         island: IslandType = SkyBlockUtils.currentIsland,
+        expectedGraphSourceName: String? = null,
         onWarp: () -> Unit = {},
         onFail: () -> Unit = {},
     ): Boolean {
@@ -170,6 +176,7 @@ object WarpApi {
                 scheduledWarp = ScheduledWarp(
                     position = position,
                     island = island,
+                    expectedGraphSourceName = expectedGraphSourceName,
                     onWarp = onWarp,
                     onFail = onFail,
                     warp = warp,
